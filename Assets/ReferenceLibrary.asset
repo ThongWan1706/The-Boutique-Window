@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 848409ee8ba454f42a5ddff137688a27, type: 3}
+  m_Name: ReferenceLibrary
+  m_EditorClassIdentifier: Unity.XR.ARSubsystems::UnityEngine.XR.ARSubsystems.XRReferenceImageLibrary
+  m_GuidLow: 4889323024217682132
+  m_GuidHigh: 9045713836656630150
+  m_DataStore:
+    m_Storage: []
+  m_Images:
+  - m_SerializedGuid:
+      m_GuidLow: 5514650605105002834
+      m_GuidHigh: 13900955750458196106
+    m_SerializedTextureGuid:
+      m_GuidLow: 14349843421344180848
+      m_GuidHigh: 11054668185149566714
+    m_Size: {x: 0.297, y: 0.3729248}
+    m_SpecifySize: 1
+    m_Name: SweeLeePoster
+    m_Texture: {fileID: 0}

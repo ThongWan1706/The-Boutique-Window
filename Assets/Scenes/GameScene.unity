@@ -5582,6 +5582,7 @@ MonoBehaviour:
   heightAbovePoster: 0
   extraYRotation: 0
   hideWhenPosterLost: 1
+  keepUpright: 1
   allowPinchToScale: 1
   minScale: 0.02
   maxScale: 1
@@ -5590,6 +5591,7 @@ MonoBehaviour:
   invertRotation: 0
   scanningUI: {fileID: 1792995864}
   enableAfterPlacing: []
+  gesturesBlocked: 0
 --- !u!114 &331264289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6709,7 +6711,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 425410339}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: 
+        m_MethodName: 
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &425410339
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7102,7 +7116,7 @@ MonoBehaviour:
   m_SpawnOptionIndex: 0
   m_OnlySpawnInView: 1
   m_ViewportPeriphery: 0
-  m_ApplyRandomAngleAtSpawn: 1
+  m_ApplyRandomAngleAtSpawn: 0
   m_SpawnAngleRange: 45
   m_SpawnAsChildren: 1
 --- !u!4 &436358034
@@ -7191,14 +7205,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 436358032}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7f1a3dd7833ad9f469a4b558653632ef, type: 3}
+  m_Script: {fileID: 11500000, guid: e3c3f488a6379424d842ddf7e0e0d1a7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ShopSurfaceSpawnTrigger
+  m_EditorClassIdentifier: Assembly-CSharp::ShopDecorator
+  shopPlacementManager: {fileID: 331264288}
   objectSpawner: {fileID: 436358033}
   shopLayer:
     serializedVersion: 2
     m_Bits: 8
-  allowARPlanes: 1
+  itemLayerName: Decoration
+  wallItemTurn: 0
+  smallestItemSize: 0.2
+  biggestItemSize: 5
+  maxTapMovement: 20
+  maxTapTime: 0.4
+  showWhenItemSelected: {fileID: 425410336}
 --- !u!1 &446349230
 GameObject:
   m_ObjectHideFlags: 0

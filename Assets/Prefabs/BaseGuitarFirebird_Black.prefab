@@ -270,7 +270,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30c6a64176905c64fb79777ba6f7a6d8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlacedDecoration
-  sideAgainstWall: 0
+  sideAgainstWall: 1
   baseScale: {x: 1, y: 1, z: 1}
 --- !u!1 &4959891054025059575
 GameObject:

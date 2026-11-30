@@ -1306,7 +1306,7 @@ RectTransform:
   m_GameObject: {fileID: 608729146}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 5.1939297, y: 3.7117848, z: 2.565626}
+  m_LocalScale: {x: 4.088056, y: 4.265367, z: 2.9482682}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1456190469}
@@ -1314,7 +1314,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -185}
+  m_AnchoredPosition: {x: 0, y: -347}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &608729148
@@ -1476,7 +1476,7 @@ RectTransform:
   m_GameObject: {fileID: 806633726}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.23202634, y: 0.3246711, z: 0.46971056}
+  m_LocalScale: {x: 0.5782946, y: 0.554246, z: 0.8018429}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1108648372}
@@ -1884,14 +1884,14 @@ RectTransform:
   m_GameObject: {fileID: 1108648371}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 4.309957, y: 3.0800636, z: 2.1289732}
+  m_LocalScale: {x: 3.2700374, y: 3.4118426, z: 2.3583174}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 806633729}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -113, y: 184}
+  m_AnchoredPosition: {x: -84, y: 358}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1108648373
@@ -1980,7 +1980,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: -52.77574, w: 17.5919}
+  m_margin: {x: 17.928535, y: 0, z: -31.432236, w: 17.5919}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2425,14 +2425,14 @@ RectTransform:
   m_GameObject: {fileID: 1343555839}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 4.309957, y: 3.0800636, z: 2.1289732}
+  m_LocalScale: {x: 3.4656172, y: 3.6159039, z: 2.4993675}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 806633729}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -195, y: 4}
+  m_AnchoredPosition: {x: -78.23889, y: 2.3431873}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1343555841
@@ -2529,7 +2529,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 18.972298, y: 0, z: -70.56244, w: 17.5919}
+  m_margin: {x: 18.972298, y: -49.945988, z: -27.867706, w: -37.993156}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0

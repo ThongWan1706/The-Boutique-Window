@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 6357360885667197122}
   - component: {fileID: 7855530981315912462}
   - component: {fileID: -1790814348183247428}
+  - component: {fileID: 4676681797838580847}
   m_Layer: 0
   m_Name: ViolinGrp
   m_TagString: Untagged
@@ -289,6 +290,20 @@ MonoBehaviour:
   vfxOffset: {x: 0, y: 0.5, z: 0}
   vfxDuration: 5
   stopVFXWhenReleased: 1
+--- !u!114 &4676681797838580847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2126082681468307669}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30c6a64176905c64fb79777ba6f7a6d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacedDecoration
+  sideAgainstWall: 0
+  baseScale: {x: 1, y: 1, z: 1}
 --- !u!1001 &6920202115116071223
 PrefabInstance:
   m_ObjectHideFlags: 0

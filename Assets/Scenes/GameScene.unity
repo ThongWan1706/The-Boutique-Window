@@ -5575,17 +5575,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopPlacementManager
   startScanningImmediately: 0
-  shopPrefab: {fileID: 265363636651816367, guid: 995558c8defc28c4c98ecb26b4a93c61, type: 3}
-  shopScale: 1
   trackedImageManager: {fileID: 331264289}
   posterImageName: SweeLeePoster
-  distanceFromPoster: 1.5
+  shopPrefab: {fileID: 265363636651816367, guid: 995558c8defc28c4c98ecb26b4a93c61, type: 3}
+  startScale: 0.1
+  heightAbovePoster: 0
   extraYRotation: 0
-  allowTapToPlace: 1
-  minPlaneSize: 0.5
-  placementIndicator: {fileID: 0}
+  hideWhenPosterLost: 1
+  allowPinchToScale: 1
+  minScale: 0.02
+  maxScale: 1
+  allowSwipeToRotate: 1
+  rotateSpeed: 0.3
+  invertRotation: 0
   scanningUI: {fileID: 1792995864}
-  waitingForFloorUI: {fileID: 506132185}
   enableAfterPlacing: []
 --- !u!114 &331264289
 MonoBehaviour:
@@ -7130,7 +7133,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_ARInteractor: {fileID: 331264286}
-  m_RequireHorizontalUpSurface: 0
+  m_RequireHorizontalUpSurface: 1
   m_SpawnTriggerType: 0
   m_SpawnObjectInput:
     m_InputSourceMode: 2
@@ -27120,7 +27123,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 0
+  m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0

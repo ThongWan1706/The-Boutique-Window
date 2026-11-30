@@ -1,60 +1,66 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-// Spawns the shop when the poster is scanned (image tracking), placing it on the detected floor (plane detection) in front of the poster.
-[RequireComponent(typeof(ARRaycastManager), typeof(ARPlaneManager))]
-
+// Took reference with the default ImageTracking.cs
 public class ShopPlacementManager : MonoBehaviour
 {
     [Header("Start")]
     public bool startScanningImmediately = false;
 
-    [Header("Shop")]
-    public GameObject shopPrefab;
-    public float shopScale = 1f;
-
     [Header("Image Tracking (poster)")]
     public ARTrackedImageManager trackedImageManager;
     public string posterImageName = "";
-    public float distanceFromPoster = 1.5f;
-    public float extraYRotation = 0f;
-    public bool allowTapToPlace = true;
 
-    [Header("Plane Detection")]
-    public float minPlaneSize = 0.5f;
+    [Header("Shop")]
+    public GameObject shopPrefab;
+    public float startScale = 0.1f;
+    public float heightAbovePoster = 0f;
+    public float extraYRotation = 0f;
+    public bool hideWhenPosterLost = false;
+    public bool keepUpright = true;
+
+    [Header("Pinch to Resize")]
+    public bool allowPinchToScale = true;
+    public float minScale = 0.02f;
+    public float maxScale = 1f;
+
+    [Header("Swipe to Rotate")]
+    public bool allowSwipeToRotate = true;
+    public float rotateSpeed = 0.3f;
+    public bool invertRotation = false;
 
     [Header("UI")]
-    public GameObject placementIndicator;
     public GameObject scanningUI;
-    public GameObject waitingForFloorUI;
     public GameObject[] enableAfterPlacing;
 
-    ARRaycastManager raycastManager;
-    ARPlaneManager planeManager;
-    Camera arCamera;
-
     GameObject spawnedShop;
-    Pose placementPose;
-    bool hasPlacementPose;
+    public GameObject SpawnedShop => spawnedShop;
 
-    // Poster has been seen, but we may still be waiting for a floor plane
-    ARTrackedImage detectedPoster;
-    bool loggedWaitingForFloor;
+    // Set by ShopDecorator while an item is selected, so dragging an item doesn't also turn/resize the shop
+    [HideInInspector] public bool gesturesBlocked;
+    ARTrackedImage posterImage;
     bool isScanning;
+    float currentScale;
 
-    List<ARRaycastHit> hits = new List<ARRaycastHit>();
+    // pinch state
+    bool pinching;
+    float pinchStartDistance;
+    float pinchStartScale;
+
+    // swipe state
+    bool swiping;
+    float lastSwipeX;
+    float userYRotation;
 
     void Awake()
     {
-        raycastManager = GetComponent<ARRaycastManager>();
-        planeManager = GetComponent<ARPlaneManager>();
-
         if (trackedImageManager == null)
             trackedImageManager = GetComponent<ARTrackedImageManager>();
+
+        currentScale = startScale;
     }
 
     void OnEnable()
@@ -71,9 +77,6 @@ public class ShopPlacementManager : MonoBehaviour
 
     void Start()
     {
-        arCamera = Camera.main;
-
-        // Debugging (see whether the image tracker is working fine)
         if (trackedImageManager == null)
             Debug.LogError("[Shop] No ARTrackedImageManager found! Add one to XR Origin and drag it into the Tracked Image Manager field.");
         else if (trackedImageManager.referenceLibrary == null)
@@ -85,18 +88,9 @@ public class ShopPlacementManager : MonoBehaviour
             Debug.LogError("[Shop] Shop Prefab is not assigned!");
 
         if (startScanningImmediately)
-        {
             BeginScanning();
-        }
         else
-        {
-            // Hide everything until BeginScanning() is called
-            if (scanningUI != null) scanningUI.SetActive(false);
-            if (waitingForFloorUI != null) waitingForFloorUI.SetActive(false);
-            if (placementIndicator != null) placementIndicator.SetActive(false);
-            foreach (GameObject obj in enableAfterPlacing)
-                if (obj != null) obj.SetActive(false);
-        }
+            SetPlaced(false, showScanningUI: false);
     }
 
     // Call this from a UI button (e.g. greeting Continue) to start looking for the poster
@@ -111,240 +105,264 @@ public class ShopPlacementManager : MonoBehaviour
 
     void Update()
     {
-        // Not started yet, or shop is already placed: nothing to do
-        if (!isScanning || spawnedShop != null)
+        if (spawnedShop == null || !spawnedShop.activeSelf)
             return;
 
-        // Poster was scanned -> try to put the shop on the floor in front of it
-        if (detectedPoster != null)
+        if (gesturesBlocked)
         {
-            if (TryGetPoseFromPoster(detectedPoster, out Pose posterPose))
-            {
-                PlaceShopAt(posterPose);
-                return;
-            }
-
-            // Poster found but no floor yet
-            if (!loggedWaitingForFloor)
-            {
-                Debug.Log($"[Shop] Poster found at {detectedPoster.transform.position}, waiting for a floor below it. Planes detected: {planeManager.trackables.count}");
-                loggedWaitingForFloor = true;
-            }
-            if (waitingForFloorUI != null) waitingForFloorUI.SetActive(true);
-            if (scanningUI != null) scanningUI.SetActive(false);
-        }
-
-        // Fallback: tap on a detected floor
-        if (!allowTapToPlace)
+            pinching = false;
+            swiping = false;
             return;
-
-        FindPlacementPose();
-
-        if (placementIndicator != null)
-        {
-            placementIndicator.SetActive(hasPlacementPose);
-            if (hasPlacementPose)
-                placementIndicator.transform.SetPositionAndRotation(placementPose.position, placementPose.rotation);
         }
 
-        if (scanningUI != null && detectedPoster == null)
-            scanningUI.SetActive(!hasPlacementPose);
-
-        if (hasPlacementPose && IsTapped())
-            PlaceShop();
+        HandleGestures();
     }
 
-    // Image tracking (for the poster)
+    void LateUpdate()
+    {
+        if (keepUpright && spawnedShop != null && spawnedShop.activeSelf)
+            ApplyRotation();
+    }
+
+    // Scanning of poster
 
     void OnTrackedImagesChanged(ARTrackablesChangedEventArgs<ARTrackedImage> args)
     {
-        if (!isScanning || spawnedShop != null)
+        if (!isScanning)
             return;
 
         foreach (ARTrackedImage image in args.added)
         {
             Debug.Log($"[Shop] New image seen: '{image.referenceImage.name}', tracking state: {image.trackingState}");
-            ConsiderImage(image);
+            UpdateImage(image);
         }
 
         foreach (ARTrackedImage image in args.updated)
-            ConsiderImage(image);
+            UpdateImage(image);
+
+        foreach (var removed in args.removed)
+        {
+            if (removed.Value != null && removed.Value == posterImage)
+                OnPosterLost();
+        }
     }
 
-    void ConsiderImage(ARTrackedImage image)
+    void UpdateImage(ARTrackedImage image)
     {
-        // Only react when the camera is actually looking at the poster
-        if (image.trackingState != TrackingState.Tracking)
+        if (image == null || !IsPoster(image))
             return;
 
-        if (!string.IsNullOrEmpty(posterImageName) && image.referenceImage.name != posterImageName)
+        if (image.trackingState == TrackingState.Tracking)
         {
-            Debug.LogWarning($"[Shop] Saw image '{image.referenceImage.name}' but Poster Image Name is '{posterImageName}', ignoring it.");
-            return;
+            if (spawnedShop == null)
+                SpawnShopOn(image);
+            else if (!spawnedShop.activeSelf)
+                spawnedShop.SetActive(true);
         }
-
-        if (detectedPoster == null)
-            Debug.Log($"[Shop] Poster '{image.referenceImage.name}' detected!");
-
-        detectedPoster = image;
-    }
-
-    // Works out where the shop should go, based on the poster + the floor
-    bool TryGetPoseFromPoster(ARTrackedImage poster, out Pose pose)
-    {
-        pose = default;
-        Vector3 posterPos = poster.transform.position;
-
-        if (!TryGetFloorHeight(posterPos, out float floorY))
-            return false;
-
-        // For a tracked image, transform.up points OUT of the image.
-        // On a wall poster that's horizontal, pointing into the room.
-        Vector3 outward = poster.transform.up;
-        outward.y = 0;
-
-        // Poster lying flat (e.g. on a table): use the direction toward the player instead
-        if (outward.sqrMagnitude < 0.01f)
+        else if (hideWhenPosterLost && spawnedShop != null && image == posterImage)
         {
-            outward = arCamera.transform.position - posterPos;
-            outward.y = 0;
-        }
-        outward.Normalize();
-
-        Vector3 position = posterPos + outward * distanceFromPoster;
-        position.y = floorY;
-
-        // Shop's forward faces out from the poster, toward the player
-        Quaternion rotation = Quaternion.LookRotation(outward) * Quaternion.Euler(0, extraYRotation, 0);
-
-        pose = new Pose(position, rotation);
-        return true;
-    }
-
-    // Floor = lowest big horizontal plane that is below the poster
-    bool TryGetFloorHeight(Vector3 posterPos, out float floorY)
-    {
-        floorY = float.MaxValue;
-        bool found = false;
-
-        foreach (ARPlane plane in planeManager.trackables)
-        {
-            if (plane.alignment != PlaneAlignment.HorizontalUp) continue;
-            if (plane.size.x * plane.size.y < minPlaneSize) continue;
-
-            float planeY = plane.transform.position.y;
-            if (planeY > posterPos.y) continue;   // above the poster, can't be the floor
-
-            if (planeY < floorY)
-            {
-                floorY = planeY;
-                found = true;
-            }
-        }
-        return found;
-    }
-
-    // Plane detection (to put the shop onto the floor/flat surface)
-
-    void FindPlacementPose()
-    {
-        hasPlacementPose = false;
-
-        Vector2 screenCenter = new Vector2(Screen.width / 2f, Screen.height / 2f);
-        if (!raycastManager.Raycast(screenCenter, hits, TrackableType.PlaneWithinPolygon))
-            return;
-
-        foreach (ARRaycastHit hit in hits)
-        {
-            ARPlane plane = planeManager.GetPlane(hit.trackableId);
-
-            bool isFloor = plane != null && plane.alignment == PlaneAlignment.HorizontalUp;
-            bool isBigEnough = plane != null && plane.size.x * plane.size.y >= minPlaneSize;
-
-            if (isFloor && isBigEnough)
-            {
-                Vector3 lookDirection = arCamera.transform.position - hit.pose.position;
-                lookDirection.y = 0;
-
-                Quaternion rotation = lookDirection != Vector3.zero
-                    ? Quaternion.LookRotation(lookDirection)
-                    : hit.pose.rotation;
-
-                placementPose = new Pose(hit.pose.position, rotation);
-                hasPlacementPose = true;
-                return;
-            }
+            spawnedShop.SetActive(false);
         }
     }
 
-    bool IsTapped()
+    bool IsPoster(ARTrackedImage image)
     {
-        if (Pointer.current == null || !Pointer.current.press.wasPressedThisFrame)
-            return false;
-
-        bool tappedOnUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-        return !tappedOnUI;
+        return string.IsNullOrEmpty(posterImageName) || image.referenceImage.name == posterImageName;
     }
 
-    // Placing of shop
-
-    public void PlaceShop()
+    //If the poster is gone, the shop prefab will be gone
+    void OnPosterLost()
     {
-        PlaceShopAt(placementPose);
+
+        spawnedShop = null;
+        posterImage = null;
+        SetPlaced(false);
     }
 
-    void PlaceShopAt(Pose pose)
+    // Placing the shop
+
+    void SpawnShopOn(ARTrackedImage image)
     {
-        Debug.Log($"[Shop] Spawning shop at {pose.position}");
+        if (shopPrefab == null) return;
 
-        spawnedShop = Instantiate(shopPrefab, pose.position, pose.rotation);
-        spawnedShop.transform.localScale = Vector3.one * shopScale;
-        spawnedShop.AddComponent<ARAnchor>();   // keeps it fixed in the real world
+        Debug.Log($"[Shop] Poster '{image.referenceImage.name}' detected, spawning shop on it");
 
+        posterImage = image;
+
+        spawnedShop = Instantiate(shopPrefab, image.transform);
+        spawnedShop.transform.localPosition = Vector3.up * heightAbovePoster;
+        ApplyRotation();
+        ApplyScale();
         SetPlaced(true);
     }
 
-    // Removes the shop and goes back to "scanning".
-    // If the poster is still in view, it will be spawned again straight away.
+    // Removes the shop and goes back to scanning
+    // If the poster is still in view it will be spawned again straight away
     public void ResetShop()
     {
         if (spawnedShop != null)
             Destroy(spawnedShop);
 
         spawnedShop = null;
-        detectedPoster = null;
-        loggedWaitingForFloor = false;
+        posterImage = null;
+        currentScale = startScale;
+        userYRotation = 0f;
         SetPlaced(false);
     }
 
-    void SetPlaced(bool placed)
+    void SetPlaced(bool placed, bool showScanningUI = true)
     {
-        if (placementIndicator != null && placed)
-            placementIndicator.SetActive(false);
-
         if (scanningUI != null)
-            scanningUI.SetActive(!placed);
-
-        if (waitingForFloorUI != null)
-            waitingForFloorUI.SetActive(false);
+            scanningUI.SetActive(!placed && showScanningUI);
 
         foreach (GameObject obj in enableAfterPlacing)
         {
-            if (obj != null)   // skip empty slots instead of crashing
+            if (obj != null)
                 obj.SetActive(placed);
         }
-
-        ShowPlanes(!placed);
     }
 
-    // Hides or shows the plane overlays. 
-    // Planes keep tracking, so the Object Spawner still works
-    void ShowPlanes(bool show)
+    // Resizing the shop
+
+    void SetScale(float scale)
     {
-        foreach (ARPlane plane in planeManager.trackables)
+        currentScale = Mathf.Clamp(scale, minScale, maxScale);
+        ApplyScale();
+    }
+
+    void ApplyScale()
+    {
+        if (spawnedShop != null)
+            spawnedShop.transform.localScale = Vector3.one * currentScale;
+    }
+
+    // Resizing and turning the shop
+
+    void HandleGestures()
+    {
+        // Editor / XR Simulation testing: mouse wheel = resize, right-mouse drag = turn
+        if (Mouse.current != null)
         {
-            foreach (Renderer r in plane.GetComponentsInChildren<Renderer>())
-                r.enabled = show;
+            float scroll = Mouse.current.scroll.ReadValue().y;
+            if (allowPinchToScale && Mathf.Abs(scroll) > 0.01f)
+                SetScale(currentScale * (1f + Mathf.Sign(scroll) * 0.05f));
+
+            if (allowSwipeToRotate && Mouse.current.rightButton.isPressed)
+                RotateBy(Mouse.current.delta.ReadValue().x);
         }
+
+        Touchscreen touchscreen = Touchscreen.current;
+        if (touchscreen == null)
+        {
+            pinching = false;
+            swiping = false;
+            return;
+        }
+
+        // Find the first two fingers on screen
+        int count = 0;
+        Vector2 a = default, b = default;
+        int idA = 0;
+        foreach (var touch in touchscreen.touches)
+        {
+            if (!touch.isInProgress) continue;
+
+            if (count == 0) { a = touch.position.ReadValue(); idA = touch.touchId.ReadValue(); }
+            else if (count == 1) { b = touch.position.ReadValue(); }
+            count++;
+        }
+
+        if (count == 1)
+        {
+            pinching = false;
+            if (allowSwipeToRotate) HandleSwipe(a, idA);
+        }
+        else if (count == 2)
+        {
+            swiping = false; 
+            if (allowPinchToScale) HandlePinch(a, b, idA);
+        }
+        else
+        {
+            pinching = false;
+            swiping = false;
+        }
+    }
+
+    void HandleSwipe(Vector2 position, int touchId)
+    {
+        if (!swiping)
+        {
+            // Don't turn the shop when the finger is pressing a UI button
+            if (IsOverUI(touchId))
+                return;
+
+            swiping = true;
+            lastSwipeX = position.x;
+            return;
+        }
+
+        RotateBy(position.x - lastSwipeX);
+        lastSwipeX = position.x;
+    }
+
+    void RotateBy(float pixelsX)
+    {
+        float direction = invertRotation ? 1f : -1f;
+        userYRotation += pixelsX * rotateSpeed * direction;
+        ApplyRotation();
+    }
+
+    void ApplyRotation()
+    {
+        if (spawnedShop == null)
+            return;
+
+        Quaternion turn = Quaternion.Euler(0f, extraYRotation + userYRotation, 0f);
+
+        if (!keepUpright || posterImage == null)
+        {
+            // Lie exactly on the poster's surface
+            spawnedShop.transform.localRotation = turn;
+            return;
+        }
+
+        Transform poster = posterImage.transform;
+
+        // Poster lying flat: its forward (local Z) runs along the poster -> use that as the facing.
+        // Poster on a wall: its up (local Y) points out of the wall -> face out of the wall.
+        bool posterIsFlat = Mathf.Abs(Vector3.Dot(poster.up, Vector3.up)) > 0.7f;
+        Vector3 facing = posterIsFlat ? poster.forward : poster.up;
+        facing.y = 0f;   // ensure there is not tilting of the shop
+
+        if (facing.sqrMagnitude < 0.0001f)
+            return;
+
+        // World-upright rotation, then the user's swipe turn around world up
+        spawnedShop.transform.rotation = Quaternion.LookRotation(facing.normalized, Vector3.up) * turn;
+    }
+
+    void HandlePinch(Vector2 a, Vector2 b, int touchId)
+    {
+        float distance = Vector2.Distance(a, b);
+
+        if (!pinching)
+        {
+            if (IsOverUI(touchId))
+                return;
+
+            pinching = true;
+            pinchStartDistance = distance;
+            pinchStartScale = currentScale;
+            return;
+        }
+
+        if (pinchStartDistance > 1f)
+            SetScale(pinchStartScale * (distance / pinchStartDistance));
+    }
+
+    bool IsOverUI(int touchId)
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touchId);
     }
 }

@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 5693277857255200385}
   - component: {fileID: 6099822478304963468}
   - component: {fileID: 135326116093107883}
+  - component: {fileID: 8504131300104954318}
   m_Layer: 0
   m_Name: Painting4
   m_TagString: Untagged
@@ -269,6 +270,20 @@ MonoBehaviour:
   m_Elasticity: 0.15
   m_EnableElasticBreakLimit: 0
   m_ElasticBreakLimit: 0.5
+--- !u!114 &8504131300104954318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7089235765972739315}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30c6a64176905c64fb79777ba6f7a6d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacedDecoration
+  sideAgainstWall: 0
+  baseScale: {x: 1, y: 1, z: 1}
 --- !u!1001 &2147853801348623578
 PrefabInstance:
   m_ObjectHideFlags: 0

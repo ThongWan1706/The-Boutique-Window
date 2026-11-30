@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 5308273670155586903}
   - component: {fileID: 6176258499002363549}
   - component: {fileID: 1722956848616744581}
+  - component: {fileID: 2466343818712153669}
   m_Layer: 0
   m_Name: Painting6
   m_TagString: Untagged
@@ -269,6 +270,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 2.0081224, y: 0.17489989, z: 1.247412}
   m_Center: {x: 0.006000598, y: 0.079509616, z: -0.038470227}
+--- !u!114 &2466343818712153669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5083668573866688877}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30c6a64176905c64fb79777ba6f7a6d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlacedDecoration
+  sideAgainstWall: 0
+  baseScale: {x: 1, y: 1, z: 1}
 --- !u!1001 &8551512444896783994
 PrefabInstance:
   m_ObjectHideFlags: 0

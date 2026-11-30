@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/firebase_database_url,@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_api_key,@string/google_crash_reporting_api_key,@string/google_app_id">
+  <string name="firebase_database_url" translatable="false">https://the-boutique-window-default-rtdb.asia-southeast1.firebasedatabase.app</string>
+  <string name="gcm_defaultSenderId" translatable="false">180488896930</string>
+  <string name="google_storage_bucket" translatable="false">the-boutique-window.firebasestorage.app</string>
+  <string name="project_id" translatable="false">the-boutique-window</string>
+  <string name="google_api_key" translatable="false">AIzaSyCXGF-DhzsZpN58CarFgST18ukbD-DzLsU</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyCXGF-DhzsZpN58CarFgST18ukbD-DzLsU</string>
+  <string name="google_app_id" translatable="false">1:180488896930:android:ace7733ed7558a8aca32fb</string>
+</resources>

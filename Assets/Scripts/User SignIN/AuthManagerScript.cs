@@ -195,6 +195,6 @@ public class AuthManagerScript : MonoBehaviour
     public void SignOut()
     {
         FirebaseAuth.DefaultInstance.SignOut();
-        SceneManager.LoadScene("LoginScene");
+        SceneManager.LoadScene("LoginPage");
     }
 }

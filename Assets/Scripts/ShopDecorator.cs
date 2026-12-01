@@ -146,12 +146,17 @@ public class ShopDecorator : MonoBehaviour
         {
             fingerStartedOnItem = true;
             SelectItem(item);
+            PlayItemEffects(item, true);   // sound + music notes when the item is touched
             isDragging = true;
         }
     }
 
     void WhenFingerLifted()
     {
+        // Let the item know it was let go (stops the sound and notes)
+        if (fingerIsDown && fingerStartedOnItem && selectedItem != null)
+            PlayItemEffects(selectedItem, false);
+
         if (fingerIsDown)
         {
             float distanceMoved = Vector2.Distance(fingerStartPosition, fingerLastPosition);
@@ -359,6 +364,22 @@ public class ShopDecorator : MonoBehaviour
         if (info == null)
             info = item.AddComponent<PlacedDecoration>();
         info.baseScale = item.transform.localScale;
+    }
+
+    // Plays the item's sound and music-note VFX from its MoveSound script
+    void PlayItemEffects(Transform item, bool pickedUp)
+    {
+        MoveSound effects = item.GetComponentInChildren<MoveSound>();
+        if (effects == null)
+        {
+            Debug.LogWarning($"[Decor] '{item.name}' has no MoveSound script, so no sound/VFX");
+            return;
+        }
+
+        if (pickedUp)
+            effects.PlayPickUpEffects();
+        else
+            effects.PlayReleaseEffects();
     }
 
     void SetLayerOnItemAndChildren(GameObject obj, int layer)

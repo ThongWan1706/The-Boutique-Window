@@ -3,123 +3,175 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-// Put in each item prefab
 public class MoveSound : MonoBehaviour
 {
     [Header("Sound")]
+    [Tooltip("The sound that plays when the item is touched.")]
     public AudioClip pickUpSound;
+
+    [Tooltip("How loud the sound is (0 = silent, 1 = full).")]
     public float volume = 1f;
 
-    [Header("Music Note VFX")]
-    public ParticleSystem musicNoteVFX; 
+    [Tooltip("Tick to stop the sound as soon as the player lets go.")]
+    public bool stopSoundWhenReleased = true;
+
+    [Header("Music Notes")]
+    [Tooltip("The music-note particle effect. You can drag the prefab straight from the Project window.")]
+    public ParticleSystem musicNoteVFX;
+
+    [Tooltip("Where the notes appear, compared to the item (Y 0.5 = a bit above it).")]
     public Vector3 vfxOffset = new Vector3(0f, 0.5f, 0f);
+    public int notesAtStart = 3;
+    public bool stopVFXWhenReleased = true;
     public float vfxDuration = 2f;
-    public bool stopVFXWhenReleased = false;
+    public bool clearNotesWhenReleased = true;
+    public bool scaleNotesWithShop = true;
 
     XRGrabInteractable grabInteractable;
     AudioSource speaker;
-    Coroutine vfxRoutine;
+    Coroutine notesTimer;
 
     void Awake()
     {
         grabInteractable = GetComponentInChildren<XRGrabInteractable>();
 
+        SetUpSpeaker();
+        SetUpMusicNotes();
+    }
+
+    void SetUpSpeaker()
+    {
         // Add a speaker to the item so the sound comes from where the item is
         speaker = gameObject.AddComponent<AudioSource>();
         speaker.playOnAwake = false;
-        speaker.spatialBlend = 1f;
+        speaker.spatialBlend = 1f;   // 1 = 3D sound
         speaker.volume = volume;
-
-        if (musicNoteVFX != null)
-        {
-            if (!musicNoteVFX.gameObject.scene.IsValid())
-            {
-                musicNoteVFX = Instantiate(musicNoteVFX, transform);
-                musicNoteVFX.transform.localPosition = vfxOffset;
-            }
-
-            // Make sure the notes don't play when the item first appears
-            musicNoteVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        }
     }
 
-    // When the item is turned on
+    void SetUpMusicNotes()
+    {
+        if (musicNoteVFX == null)
+            return;
+
+        // If the effect was dragged in from the Project window, make a copy and stick it to this item
+        bool isFromProjectWindow = !musicNoteVFX.gameObject.scene.IsValid();
+        if (isFromProjectWindow)
+        {
+            musicNoteVFX = Instantiate(musicNoteVFX, transform);
+            musicNoteVFX.transform.localPosition = vfxOffset;
+        }
+
+        // Let the notes follow the size of the shop
+        if (scaleNotesWithShop)
+        {
+            var settings = musicNoteVFX.main;
+            settings.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        }
+
+        // Don't show any notes when the item first appears
+        HideNotesNow();
+    }
+
     void OnEnable()
     {
         if (grabInteractable != null)
         {
-            grabInteractable.selectEntered.AddListener(OnPickedUp);
-            grabInteractable.selectExited.AddListener(OnReleased);
+            grabInteractable.selectEntered.AddListener(OnGrabbed);
+            grabInteractable.selectExited.AddListener(OnLetGo);
         }
     }
 
-    // When the item is removed or turned off
     void OnDisable()
     {
         if (grabInteractable != null)
         {
-            grabInteractable.selectEntered.RemoveListener(OnPickedUp);
-            grabInteractable.selectExited.RemoveListener(OnReleased);
+            grabInteractable.selectEntered.RemoveListener(OnGrabbed);
+            grabInteractable.selectExited.RemoveListener(OnLetGo);
         }
     }
 
-    // Every time the player picks up the item
-    void OnPickedUp(SelectEnterEventArgs args)
-    {
-        PlayPickUpEffects();
-    }
+    void OnGrabbed(SelectEnterEventArgs args) { PlayPickUpEffects(); }
+    void OnLetGo(SelectExitEventArgs args)    { PlayReleaseEffects(); }
 
-    // Every time the player lets go of the item
-    void OnReleased(SelectExitEventArgs args)
-    {
-        PlayReleaseEffects();
-    }
-
-    // Called by ShopDecorator when the player touches this item in the shop
+    // When the player touched the item
     public void PlayPickUpEffects()
     {
-        if (pickUpSound != null)
-            speaker.PlayOneShot(pickUpSound);
+        Debug.Log($"[MoveSound] '{name}' touched. Sound: {(pickUpSound != null ? pickUpSound.name : "NONE")}, VFX: {(musicNoteVFX != null ? musicNoteVFX.name : "NONE")}");
 
-        PlayVFX();
+        PlaySound();
+        StartNotes();
     }
 
-    // Called by ShopDecorator when the player lifts their finger off this item
+    // The player let go of the item
     public void PlayReleaseEffects()
     {
+        if (stopSoundWhenReleased)
+            speaker.Stop();
+
         if (stopVFXWhenReleased)
-            StopVFX();
+            StopNotes();
     }
 
-    void PlayVFX()
+    // For the prefab sounds
+    void PlaySound()
     {
-        if (musicNoteVFX == null) return;
+        if (pickUpSound == null)
+            return;
 
-        // If it's already playing, restart the timer
-        if (vfxRoutine != null)
-            StopCoroutine(vfxRoutine);
-
-        vfxRoutine = StartCoroutine(PlayVFXForAWhile());
+        speaker.Stop();
+        speaker.PlayOneShot(pickUpSound);
     }
 
-    IEnumerator PlayVFXForAWhile()
+    // For the VFXs
+    void StartNotes()
     {
-        musicNoteVFX.Play();
+        if (musicNoteVFX == null)
+            return;
+
+        StopNotesTimer();
+
+        // Start fresh, then pop some notes out straight away so there's no waiting
+        HideNotesNow();
+        musicNoteVFX.Play(true);
+        if (notesAtStart > 0)
+            musicNoteVFX.Emit(notesAtStart);
+
+        // If notes don't stop on release, stop them after 'Vfx Duration' seconds instead
+        if (!stopVFXWhenReleased)
+            notesTimer = StartCoroutine(StopNotesAfterDelay());
+    }
+
+    IEnumerator StopNotesAfterDelay()
+    {
         yield return new WaitForSeconds(vfxDuration);
-        StopVFX();
+        StopNotes();
     }
 
-    void StopVFX()
+    void StopNotes()
     {
-        if (musicNoteVFX == null) return;
+        if (musicNoteVFX == null)
+            return;
 
-        if (vfxRoutine != null)
+        StopNotesTimer();
+
+        if (clearNotesWhenReleased)
+            HideNotesNow();
+        else
+            musicNoteVFX.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+    }
+
+    void HideNotesNow()
+    {
+        musicNoteVFX.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
+    void StopNotesTimer()
+    {
+        if (notesTimer != null)
         {
-            StopCoroutine(vfxRoutine);
-            vfxRoutine = null;
+            StopCoroutine(notesTimer);
+            notesTimer = null;
         }
-
-        // Stop making new notes, but let the ones already out fade away naturally
-        musicNoteVFX.Stop(true, ParticleSystemStopBehavior.StopEmitting);
     }
 }
+       

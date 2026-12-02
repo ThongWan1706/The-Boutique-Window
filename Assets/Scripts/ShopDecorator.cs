@@ -3,6 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
+// In the Editor, the left mouse button works like one finger.
 public class ShopDecorator : MonoBehaviour
 {
     [Header("Drag these in")]
@@ -25,32 +26,32 @@ public class ShopDecorator : MonoBehaviour
     Camera arCamera;
     int itemLayer;
 
-    // The item the player is working on
+    //The item the player is working on
     Transform selectedItem;
-    Vector3 selectedItemNormalSize;
-    float selectedItemSizeMultiplier = 1f;
+    Vector3 itemNormalSize;
+    float itemSizeMultiplier = 1f;
 
-    // Dragging and pinching
+    //Dragging and pinching
     bool isDragging;
     bool isPinching;
     float pinchStartFingerGap;
-    float pinchStartSizeMultiplier;
+    float pinchStartMultiplier;
 
-    // Used to tell a quick tap apart from a swipe
+    //Remembering how a touch started, to tell a quick tap apart from a swipe
     bool fingerIsDown;
-    bool fingerStartedOnButton;
-    bool fingerStartedOnItem;
+    bool startedOnButton;
+    bool startedOnItem;
     bool usedTwoFingers;
     Vector2 fingerStartPosition;
     Vector2 fingerLastPosition;
     float fingerStartTime;
 
-    // Where the last spawning tap was, so the new item can be lined up with the wall/floor
+    //Where the last spawning tap was, so the new item can be lined up with that wall/floor
     Vector2 spawnTapPosition;
+
 
     void OnEnable()
     {
-        // Ask the Object Spawner to tell us every time it spawns an item
         if (objectSpawner != null)
             objectSpawner.objectSpawned += WhenItemSpawned;
     }
@@ -92,37 +93,37 @@ public class ShopDecorator : MonoBehaviour
         UpdateUI();
     }
 
-
     void Update()
     {
-        // Nothing to decorate until the shop has appeared
-        if (shopPlacementManager == null || shopPlacementManager.SpawnedShop == null)
+        //Nothing to decorate until a shop has appeared
+        if (shopPlacementManager == null || !shopPlacementManager.HasShop)
             return;
 
-        int fingerCount = GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id, out bool finger1JustPressed);
+        int fingerCount = GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id, out bool justPressed);
 
+        //No fingers -> the finger was just lifted (or nothing is happening)
         if (fingerCount == 0)
         {
             WhenFingerLifted();
             return;
         }
 
-        if (fingerCount == 1 && finger1JustPressed)
+        //A finger just touched the screen
+        if (fingerCount == 1 && justPressed)
             WhenFingerPressed(finger1, finger1Id);
 
         fingerLastPosition = finger1;
 
         if (fingerCount == 1)
         {
+            //One finger held on an item -> drag it
             isPinching = false;
-
-            // One finger held on an item -> drag it
             if (isDragging && selectedItem != null)
                 MoveItemToFinger(finger1);
         }
         else
         {
-            // Two fingers -> pinch the selected item
+            //Two fingers -> pinch the selected item
             usedTwoFingers = true;
             isDragging = false;
             PinchSelectedItem(finger1, finger2);
@@ -131,95 +132,98 @@ public class ShopDecorator : MonoBehaviour
 
     void WhenFingerPressed(Vector2 fingerPosition, int fingerId)
     {
+        //Remember how this touch started, so we can tell later if it was a quick tap
         fingerIsDown = true;
         usedTwoFingers = false;
         fingerStartPosition = fingerPosition;
         fingerStartTime = Time.time;
-        fingerStartedOnButton = IsTouchingUI(fingerId);
-        fingerStartedOnItem = false;
+        startedOnButton = IsTouchingUI(fingerId);
+        startedOnItem = false;
 
-        if (fingerStartedOnButton)
+        if (startedOnButton)
             return;
 
+        //If it pressed on an item, select it straight away so it can be dragged
         Transform item = FindItemUnderFinger(fingerPosition);
-        if (item != null)
-        {
-            fingerStartedOnItem = true;
-            SelectItem(item);
-            PlayItemEffects(item, true);   // sound + music notes when the item is touched
-            isDragging = true;
-        }
+        if (item == null)
+            return;
+
+        startedOnItem = true;
+        SelectItem(item);
+        PlayItemEffects(item, true);   //sound + music notes when the item is touched
+        isDragging = true;
     }
 
     void WhenFingerLifted()
     {
-        // Let the item know it was let go (stops the sound and notes)
-        if (fingerIsDown && fingerStartedOnItem && selectedItem != null)
+        //Nothing was pressed, so nothing to do
+        if (!fingerIsDown)
+            return;
+
+        //Let the item know it was let go (stops the sound and notes)
+        if (startedOnItem && selectedItem != null)
             PlayItemEffects(selectedItem, false);
 
-        if (fingerIsDown)
-        {
-            float distanceMoved = Vector2.Distance(fingerStartPosition, fingerLastPosition);
-            float timeHeld = Time.time - fingerStartTime;
-
-            bool wasQuickTap = !fingerStartedOnButton
-                               && !fingerStartedOnItem
-                               && !usedTwoFingers
-                               && distanceMoved <= maxTapMovement
-                               && timeHeld <= maxTapTime;
-
-            if (wasQuickTap)
-                WhenQuickTap(fingerLastPosition);
-        }
+        if (WasQuickTap())
+            WhenQuickTap(fingerLastPosition);
 
         fingerIsDown = false;
         isDragging = false;
         isPinching = false;
     }
 
-    // Putting the item directly on the wall without pinching or dragging
+    //A quick tap = short, didn't move much, one finger, not on a button or an item
+    bool WasQuickTap()
+    {
+        float distanceMoved = Vector2.Distance(fingerStartPosition, fingerLastPosition);
+        float timeHeld = Time.time - fingerStartTime;
+
+        bool movedTooMuch = distanceMoved > maxTapMovement;
+        bool heldTooLong = timeHeld > maxTapTime;
+
+        return !startedOnButton && !startedOnItem && !usedTwoFingers && !movedTooMuch && !heldTooLong;
+    }
+
 
     void WhenQuickTap(Vector2 tapPosition)
     {
+        //Something selected -> this tap just unselects it (no new item)
         if (selectedItem != null)
         {
             UnselectItem();
             return;
         }
 
-        // If the item hits the shop, this tells the Object Spawner to spawn the menu items
-        if (RaycastShop(tapPosition, out RaycastHit hit) && objectSpawner != null)
+        //Tapped inside a shop -> ask the Object Spawner to spawn the menu item there
+        if (objectSpawner != null && RaycastShop(tapPosition, out RaycastHit hit))
         {
             spawnTapPosition = tapPosition;
-            objectSpawner.TrySpawnObject(hit.point, hit.normal);
+            objectSpawner.TrySpawnObject(hit.point, hit.normal);   // WhenItemSpawned() runs if it worked
         }
     }
 
-    // The Object Spawner calls this right after it creates an item
+    //The Object Spawner calls this right after it creates an item
     void WhenItemSpawned(GameObject item)
     {
-        if (shopPlacementManager.SpawnedShop == null)
+        //Which wall/floor was tapped? (there can be more than one shop)
+        if (!RaycastShop(spawnTapPosition, out RaycastHit hit))
             return;
 
-        Transform shop = shopPlacementManager.SpawnedShop.transform;
+        Transform shop = shopPlacementManager.GetShopFromCollider(hit.collider);
+        if (shop == null)
+            return;
 
-        // Make the item a child of the shop, keeping the size it was made at
-        Vector3 originalSize = item.transform.localScale;
-        item.transform.SetParent(shop, true);
-        item.transform.localScale = originalSize;
-
+        MoveItemIntoShop(item.transform, shop);
         MakeItemDecoratable(item);
         SelectItem(item.transform);
-
-        // Line the item up nicely with the wall or floor that was tapped
-        if (RaycastShop(spawnTapPosition, out RaycastHit hit))
-            PutItemOnSurface(hit);
+        PutItemOnSurface(hit); 
 
         Debug.Log($"[Decor] Placed '{item.name}' in the shop");
     }
 
-    // Dragging and pinching of prefabs
+    //Dragging and pinching of prefabs
 
+    //Moves the selected item to wherever the finger is pointing in the shop
     void MoveItemToFinger(Vector2 fingerPosition)
     {
         if (RaycastShop(fingerPosition, out RaycastHit hit))
@@ -228,56 +232,67 @@ public class ShopDecorator : MonoBehaviour
 
     void PinchSelectedItem(Vector2 finger1, Vector2 finger2)
     {
-        // No item selected -> leave the pinch to ShopPlacementManager
+        //No item selected -> leave the pinch to ShopPlacementManager (it resizes the shop)
         if (selectedItem == null)
             return;
 
         float fingerGap = Vector2.Distance(finger1, finger2);
 
-        // Remember how far apart the fingers started
+        //First frame of the pinch: remember how far apart the fingers started
         if (!isPinching)
         {
             isPinching = true;
             pinchStartFingerGap = fingerGap;
-            pinchStartSizeMultiplier = selectedItemSizeMultiplier;
+            pinchStartMultiplier = itemSizeMultiplier;
             return;
         }
 
         if (pinchStartFingerGap < 1f)
             return;
 
-        // Fingers twice as far apart = item twice as big
+        //Fingers twice as far apart = item twice as big (kept between smallest and biggest)
         float pinchAmount = fingerGap / pinchStartFingerGap;
-        selectedItemSizeMultiplier = Mathf.Clamp(pinchStartSizeMultiplier * pinchAmount, smallestItemSize, biggestItemSize);
-        selectedItem.localScale = selectedItemNormalSize * selectedItemSizeMultiplier;
+        itemSizeMultiplier = Mathf.Clamp(pinchStartMultiplier * pinchAmount, smallestItemSize, biggestItemSize);
+        selectedItem.localScale = itemNormalSize * itemSizeMultiplier;
     }
 
-    // Puts the selected item on the wall/floor the finger is pointing at.
-    // The item's pivot point goes exactly where the finger is.
+    //Placing prefabs on the wall/floor
+    //If the items are being placed onto the surface
     void PutItemOnSurface(RaycastHit hit)
     {
         if (selectedItem == null)
             return;
 
-        Transform shop = shopPlacementManager.SpawnedShop.transform;
+        //Check which shop is this wall/floor part of [in case multiple shops are spawned in sight]
+        Transform shop = shopPlacementManager.GetShopFromCollider(hit.collider);
+        if (shop == null)
+            return;
 
-        // hit.normal is an arrow pointing straight out of the surface.
-        // If it points up, we tapped the floor (or a table top). Otherwise it's a wall.
-        bool tappedFloor = Vector3.Dot(hit.normal, shop.up) > 0.7f;
+        //If the player were to drag the item into a different shop
+        if (selectedItem.parent != shop)
+            MoveItemIntoShop(selectedItem, shop);
 
-        Quaternion rotation;
+        Quaternion rotation = GetItemRotation(shop, hit.normal);
+        Vector3 position = KeepInsideSurface(hit.point, hit.collider);
 
-        if (tappedFloor)
-            rotation = StandOnFloor(shop);
-        else if (ItemLiesFlatOnWall())
-            rotation = LieFlatOnWall(shop, hit.normal);
-        else
-            rotation = StandAgainstWall(shop, hit.normal);
-
-        selectedItem.SetPositionAndRotation(hit.point, rotation);
+        selectedItem.SetPositionAndRotation(position, rotation);
     }
 
-    // FLOOR: stand the item upright, and keep the direction it was already facing
+    //Check which way should the item face on this surface
+    Quaternion GetItemRotation(Transform shop, Vector3 surfaceNormal)
+    {
+        bool isFloor = Vector3.Dot(surfaceNormal, shop.up) > 0.7f;
+
+        if (isFloor)
+            return StandOnFloor(shop);
+
+        if (ItemLiesFlatOnWall())
+            return LieFlatOnWall(shop, surfaceNormal);
+
+        return StandAgainstWall(shop, surfaceNormal);
+    }
+
+    //If the item is being placed onto the floor
     Quaternion StandOnFloor(Transform shop)
     {
         Vector3 facing = Vector3.ProjectOnPlane(selectedItem.forward, shop.up);
@@ -287,42 +302,112 @@ public class ShopDecorator : MonoBehaviour
         return Quaternion.LookRotation(facing, shop.up);
     }
 
-    // WALL, for standing items (instruments, stands):
-    // back against the wall, front facing into the room, top pointing up
+    //If the item is being placed against the wall
     Quaternion StandAgainstWall(Transform shop, Vector3 outOfWall)
     {
         Quaternion rotation = Quaternion.LookRotation(outOfWall, shop.up);
         return rotation * Quaternion.Euler(0f, wallItemTurn, 0f);
     }
 
-    // WALL, for flat items (paintings, posters):
-    // bottom against the wall, picture facing into the room, top edge pointing up
+    //For posters
     Quaternion LieFlatOnWall(Transform shop, Vector3 outOfWall)
     {
         Quaternion rotation = Quaternion.LookRotation(shop.up, outOfWall);
         return rotation * Quaternion.Euler(0f, wallItemTurn, 0f);
     }
 
-    // Checks the item's Placed Decoration setting: is it a flat item (Bottom) or a standing item (Back)?
+    //Check whether the selected item a flat item (Bottom against the wall) or a standing one (Back) [can change for the prefabs]
     bool ItemLiesFlatOnWall()
     {
         PlacedDecoration info = selectedItem.GetComponent<PlacedDecoration>();
         return info != null && info.sideAgainstWall == PlacedDecoration.WallSide.Bottom;
     }
 
-    // Ready to select the prefabs to be placed into the shop
+    //To ensure the items stays within the shop
+    Vector3 KeepInsideSurface(Vector3 point, Collider surface)
+    {
+        BoxCollider box = surface as BoxCollider;
+        if (box == null)
+            return point;
+
+        float itemHalfWidth = GetItemHalfWidth();
+        Transform wall = box.transform;
+        Vector3 local = wall.InverseTransformPoint(point);
+        Vector3 boxHalf = box.size * 0.5f;
+        Vector3 scale = wall.lossyScale;
+
+        local.x = KeepAwayFromEdges(local.x, box.center.x, boxHalf.x, itemHalfWidth / Mathf.Abs(scale.x));
+        local.y = KeepAwayFromEdges(local.y, box.center.y, boxHalf.y, itemHalfWidth / Mathf.Abs(scale.y));
+        local.z = KeepAwayFromEdges(local.z, box.center.z, boxHalf.z, itemHalfWidth / Mathf.Abs(scale.z));
+
+        return wall.TransformPoint(local);
+    }
+
+    //Keeps one direction away from the box's edges
+    //If that side is thinner than the item (e.g. the wall's thickness), it's left alone
+    float KeepAwayFromEdges(float value, float centre, float boxHalf, float itemHalf)
+    {
+        float room = boxHalf - itemHalf;
+        if (room <= 0f)
+            return value;
+
+        return Mathf.Clamp(value, centre - room, centre + room);
+    }
+
+    //About half the width of the selected item (ignoring the music-note particles)
+    float GetItemHalfWidth()
+    {
+        bool foundAny = false;
+        Bounds itemBox = new Bounds(selectedItem.position, Vector3.zero);
+
+        foreach (Renderer part in selectedItem.GetComponentsInChildren<Renderer>())
+        {
+            if (part is ParticleSystemRenderer)
+                continue;
+
+            if (!foundAny)
+            {
+                itemBox = part.bounds;
+                foundAny = true;
+            }
+            else
+            {
+                itemBox.Encapsulate(part.bounds);
+            }
+        }
+
+        if (!foundAny)
+            return 0f;
+
+        return Mathf.Max(itemBox.extents.x, itemBox.extents.z);
+    }
+
+    //Makes the item a child of the shop, without changing its size
+    void MoveItemIntoShop(Transform item, Transform shop)
+    {
+        Vector3 size = item.localScale;
+        item.SetParent(shop, true);
+        item.localScale = size;
+    }
+
+    //Selecting of prefabs in the shop
     void SelectItem(Transform item)
     {
         selectedItem = item;
 
-        // Remember the item's normal size so pinching is always relative to it
+        // Remember the item's normal size, so pinching is always compared to it
         PlacedDecoration info = item.GetComponent<PlacedDecoration>();
-        selectedItemNormalSize = info != null ? info.baseScale : item.localScale;
-        selectedItemSizeMultiplier = selectedItemNormalSize.x > 0f ? item.localScale.x / selectedItemNormalSize.x : 1f;
+        itemNormalSize = info != null ? info.baseScale : item.localScale;
+
+        if (itemNormalSize.x > 0f)
+            itemSizeMultiplier = item.localScale.x / itemNormalSize.x;
+        else
+            itemSizeMultiplier = 1f;
 
         UpdateUI();
     }
 
+    // Is there a placed item under the finger? Returns the item (or null)
     Transform FindItemUnderFinger(Vector2 fingerPosition)
     {
         if (itemLayer < 0)
@@ -332,15 +417,19 @@ public class ShopDecorator : MonoBehaviour
         if (!Physics.Raycast(ray, out RaycastHit hit, 50f, 1 << itemLayer))
             return null;
 
-        // The finger may have hit a child part of the item, so find the item's top object
+        // The finger may have hit a small part of the item, so find the item's top object
         PlacedDecoration info = hit.collider.GetComponentInParent<PlacedDecoration>();
         return info != null ? info.transform : hit.collider.transform;
     }
 
-    // This just stops the AR template's scripts from fighting with ours
+    // =====================================================================
+    //  PREPARING A NEW ITEM
+    // =====================================================================
+
+    //Gets a freshly spawned item ready to be tapped, dragged and pinched
     void MakeItemDecoratable(GameObject item)
     {
-        // Switch off the AR template's grab/move scripts (they make items get stuck on walls)
+        //Switch off the AR template's grab/move scripts (they fight with ours)
         foreach (MonoBehaviour script in item.GetComponentsInChildren<MonoBehaviour>(true))
         {
             string scriptName = script.GetType().Name;
@@ -348,25 +437,32 @@ public class ShopDecorator : MonoBehaviour
                 script.enabled = false;
         }
 
-        // Keep the rigidbody, but stop it falling off the wall or getting pushed around
+        //Keep the rigidbody, but stop it falling or getting pushed around
         foreach (Rigidbody body in item.GetComponentsInChildren<Rigidbody>(true))
         {
             body.useGravity = false;
             body.isKinematic = true;
         }
 
-        // Put it on the Decoration layer so tapping it selects it instead of spawning another item
+        //Put it on the Decoration layer, so tapping it selects it instead of spawning another item
         if (itemLayer >= 0)
             SetLayerOnItemAndChildren(item, itemLayer);
 
-        // Remember its normal size (used when pinching)
+        // 4. Remember its normal size (used when pinching)
         PlacedDecoration info = item.GetComponent<PlacedDecoration>();
         if (info == null)
             info = item.AddComponent<PlacedDecoration>();
         info.baseScale = item.transform.localScale;
     }
 
-    // Plays the item's sound and music-note VFX from its MoveSound script
+    void SetLayerOnItemAndChildren(GameObject obj, int layer)
+    {
+        obj.layer = layer;
+        foreach (Transform child in obj.transform)
+            SetLayerOnItemAndChildren(child.gameObject, layer);
+    }
+
+    //Plays (or stops) the item's sound and music notes from its MoveSound script
     void PlayItemEffects(Transform item, bool pickedUp)
     {
         MoveSound effects = item.GetComponentInChildren<MoveSound>();
@@ -382,26 +478,59 @@ public class ShopDecorator : MonoBehaviour
             effects.PlayReleaseEffects();
     }
 
-    void SetLayerOnItemAndChildren(GameObject obj, int layer)
-    {
-        obj.layer = layer;
-        foreach (Transform child in obj.transform)
-            SetLayerOnItemAndChildren(child.gameObject, layer);
-    }
 
-
-    // Shoots a ray from the screen point into the scene and checks if it hits the shop
+    //Shoots a ray from the finger into the scene. True if it hits the inside of a shop.
     bool RaycastShop(Vector2 screenPosition, out RaycastHit hit)
     {
         Ray ray = arCamera.ScreenPointToRay(screenPosition);
-        return Physics.Raycast(ray, out hit, 50f, shopLayer);
+        if (!Physics.Raycast(ray, out hit, 50f, shopLayer))
+            return false;
+
+        return IsInsideOfShop(hit);
+    }
+
+    //Ensure the items still remain in the shop
+    bool IsInsideOfShop(RaycastHit hit)
+    {
+        Transform shop = shopPlacementManager.GetShopFromCollider(hit.collider);
+        if (shop == null)
+            return false;
+
+        Bounds shopBox = GetShopBox(shop);
+
+        //Facing up (floor / table top): fine, unless it's the very top of a wall
+        bool facingUp = Vector3.Dot(hit.normal, shop.up) > 0.7f;
+        if (facingUp)
+        {
+            float shopHeight = shopBox.size.y;
+            float hitHeight = hit.point.y - shopBox.min.y;
+            bool isTopOfWall = hitHeight >= shopHeight * 0.95f;
+            return !isTopOfWall;
+        }
+
+        //A wall face: it must face INTO the shop (towards the middle), not out of it
+        Vector3 towardsMiddle = shopBox.center - hit.point;
+        return Vector3.Dot(hit.normal, towardsMiddle) > 0f;
+    }
+
+    //A box around the shop's walls, floor and furniture (placed items don't count)
+    Bounds GetShopBox(Transform shop)
+    {
+        Bounds box = new Bounds(shop.position, Vector3.zero);
+        foreach (Collider part in shop.GetComponentsInChildren<Collider>())
+        {
+            if (LayerIsInMask(part.gameObject.layer, shopLayer))
+                box.Encapsulate(part.bounds);
+        }
+        return box;
     }
 
     bool LayerIsInMask(int layer, LayerMask mask)
     {
         return (mask.value & (1 << layer)) != 0;
     }
-
+    
+    //Checking whether the finger is pressing a UI button
     bool IsTouchingUI(int fingerId)
     {
         return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(fingerId);
@@ -409,21 +538,24 @@ public class ShopDecorator : MonoBehaviour
 
     void UpdateUI()
     {
-        if (showWhenItemSelected != null)
-            showWhenItemSelected.SetActive(selectedItem != null);
+        bool itemIsSelected = selectedItem != null;
 
-        // While an item is selected, stop the shop itself from turning / resizing
+        //Show the bin button only while an item is selected
+        if (showWhenItemSelected != null)
+            showWhenItemSelected.SetActive(itemIsSelected);
+
+        //While an item is selected, stop the shops from turning / resizing
         if (shopPlacementManager != null)
-            shopPlacementManager.gesturesBlocked = selectedItem != null;
+            shopPlacementManager.gesturesBlocked = itemIsSelected;
     }
 
-    // Reads up to two fingers on the screen (or the left mouse button in the Editor)
-    int GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id, out bool finger1JustPressed)
+    //Reads up to two fingers on the screen (or the left mouse button in the Editor)
+    int GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id, out bool justPressed)
     {
         finger1 = default;
         finger2 = default;
         finger1Id = -1;
-        finger1JustPressed = false;
+        justPressed = false;
         int count = 0;
 
         Touchscreen screen = Touchscreen.current;
@@ -438,7 +570,7 @@ public class ShopDecorator : MonoBehaviour
                 {
                     finger1 = touch.position.ReadValue();
                     finger1Id = touch.touchId.ReadValue();
-                    finger1JustPressed = touch.press.wasPressedThisFrame;
+                    justPressed = touch.press.wasPressedThisFrame;
                 }
                 else if (count == 1)
                 {
@@ -451,11 +583,11 @@ public class ShopDecorator : MonoBehaviour
                 return count;
         }
 
-        // Testing in the Editor: the left mouse button acts like one finger
+        //Testing in the Editor: the left mouse button acts like one finger
         if (Mouse.current != null && Mouse.current.leftButton.isPressed)
         {
             finger1 = Mouse.current.position.ReadValue();
-            finger1JustPressed = Mouse.current.leftButton.wasPressedThisFrame;
+            justPressed = Mouse.current.leftButton.wasPressedThisFrame;
             return 1;
         }
 

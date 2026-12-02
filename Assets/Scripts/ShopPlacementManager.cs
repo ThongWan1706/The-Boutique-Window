@@ -1,16 +1,18 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 
-// Took reference with the default ImageTracking.cs
+//Took some reference from the default ImageTracker.cs
 public class ShopPlacementManager : MonoBehaviour
 {
+
     [Header("Start")]
     public bool startScanningImmediately = false;
 
-    [Header("Image Tracking (poster)")]
+    [Header("Poster")]
     public ARTrackedImageManager trackedImageManager;
     public string posterImageName = "";
 
@@ -22,12 +24,15 @@ public class ShopPlacementManager : MonoBehaviour
     public bool hideWhenPosterLost = false;
     public bool keepUpright = true;
 
+    [Header("Finding the shop under the finger")]
+    public LayerMask shopLayer;
+
     [Header("Pinch to Resize")]
     public bool allowPinchToScale = true;
     public float minScale = 0.02f;
     public float maxScale = 1f;
 
-    [Header("Swipe to Rotate")]
+    [Header("Swipe to Turn")]
     public bool allowSwipeToRotate = true;
     public float rotateSpeed = 0.3f;
     public bool invertRotation = false;
@@ -36,46 +41,80 @@ public class ShopPlacementManager : MonoBehaviour
     public GameObject scanningUI;
     public GameObject[] enableAfterPlacing;
 
-    GameObject spawnedShop;
-    public GameObject SpawnedShop => spawnedShop;
+    //Focus everything we remember about a single shop
+    class ShopOnPoster
+    {
+        public GameObject shop;          //the shop in the scene
+        public ARTrackedImage poster;    //the poster it stands on
+        public float size;               //how big it is right now
+        public float turnAngle;          //how many degrees the player has turned it
+    }
 
-    // Set by ShopDecorator while an item is selected, so dragging an item doesn't also turn/resize the shop
-    [HideInInspector] public bool gesturesBlocked;
-    ARTrackedImage posterImage;
+    Dictionary<TrackableId, ShopOnPoster> shopsByPoster = new Dictionary<TrackableId, ShopOnPoster>();
+
+    ShopOnPoster chosenShop;
+    Camera arCamera;
     bool isScanning;
-    float currentScale;
 
-    // pinch state
-    bool pinching;
-    float pinchStartDistance;
-    float pinchStartScale;
+    // Turning with one finger
+    bool isTurning;
+    float lastFingerX;
 
-    // swipe state
-    bool swiping;
-    float lastSwipeX;
-    float userYRotation;
+    // Resizing with two fingers
+    bool isResizing;
+    float startFingerGap;
+    float startSize;
+
+    [HideInInspector] public bool gesturesBlocked;
+
+    //Check whether is there at least one shop spawned
+    public bool HasShop => shopsByPoster.Count > 0;
+
+    //The shop the player is working on
+    public GameObject SpawnedShop => chosenShop != null ? chosenShop.shop : null;
+
+    //Chekc which shop does this wall / floor / table belong to [in case multiple shops are spawned on site]
+    public Transform GetShopFromCollider(Collider partOfShop)
+    {
+        ShopOnPoster found = FindShopThatOwns(partOfShop.transform);
+        if (found == null)
+            return null;
+
+        return found.shop.transform;
+    }
 
     void Awake()
     {
         if (trackedImageManager == null)
             trackedImageManager = GetComponent<ARTrackedImageManager>();
-
-        currentScale = startScale;
     }
 
     void OnEnable()
     {
         if (trackedImageManager != null)
-            trackedImageManager.trackablesChanged.AddListener(OnTrackedImagesChanged);
+            trackedImageManager.trackablesChanged.AddListener(WhenPostersChange);
     }
 
     void OnDisable()
     {
         if (trackedImageManager != null)
-            trackedImageManager.trackablesChanged.RemoveListener(OnTrackedImagesChanged);
+            trackedImageManager.trackablesChanged.RemoveListener(WhenPostersChange);
     }
 
     void Start()
+    {
+        arCamera = Camera.main;
+
+        CheckSetup();
+
+        if (startScanningImmediately)
+            BeginScanning();
+        else
+            UpdateUI(shopIsPlaced: false, showScanningUI: false);
+    }
+
+    //Debugging
+    void CheckSetup()
     {
         if (trackedImageManager == null)
             Debug.LogError("[Shop] No ARTrackedImageManager found! Add one to XR Origin and drag it into the Tracked Image Manager field.");
@@ -87,282 +126,463 @@ public class ShopPlacementManager : MonoBehaviour
         if (shopPrefab == null)
             Debug.LogError("[Shop] Shop Prefab is not assigned!");
 
-        if (startScanningImmediately)
-            BeginScanning();
-        else
-            SetPlaced(false, showScanningUI: false);
+        if (shopLayer.value == 0)
+            Debug.LogWarning("[Shop] Shop Layer is set to Nothing! Set it to ShopRoom, otherwise the script can't tell which shop is being touched.");
     }
 
-    // Call this from a UI button (e.g. greeting Continue) to start looking for the poster
     public void BeginScanning()
     {
-        if (isScanning) return;
+        if (isScanning)
+            return;
 
         Debug.Log("[Shop] Scanning started");
         isScanning = true;
-        SetPlaced(false);
+        UpdateUI(shopIsPlaced: false);
+    }
+
+    //Removes every shop and starts scanning again.
+    //Posters that are still in view get their shop back straight away.
+    public void ResetShop()
+    {
+        foreach (ShopOnPoster s in shopsByPoster.Values)
+        {
+            if (s.shop != null)
+                Destroy(s.shop);
+        }
+
+        shopsByPoster.Clear();
+        chosenShop = null;
+        UpdateUI(shopIsPlaced: false);
     }
 
     void Update()
     {
-        if (spawnedShop == null || !spawnedShop.activeSelf)
+        if (!HasShop)
             return;
 
+        //While ShopDecorator is moving an item, don't touch the shops
         if (gesturesBlocked)
         {
-            pinching = false;
-            swiping = false;
+            isTurning = false;
+            isResizing = false;
             return;
         }
 
-        HandleGestures();
+        HandleKeyboard();   //Editor testing
+        HandleFingers();    //tablet
     }
 
+    //LateUpdate runs AFTER AR Foundation has moved the posters, so this straightens every shop at the end of each frame
+    //Added this as previously the shops are spawned tilted
     void LateUpdate()
     {
-        if (keepUpright && spawnedShop != null && spawnedShop.activeSelf)
-            ApplyRotation();
+        if (!keepUpright)
+            return;
+
+        foreach (ShopOnPoster s in shopsByPoster.Values)
+        {
+            if (s.shop != null && s.shop.activeSelf)
+                ApplyTurn(s);
+        }
     }
-
-    // Scanning of poster
-
-    void OnTrackedImagesChanged(ARTrackablesChangedEventArgs<ARTrackedImage> args)
+    
+    //Scanning of poster
+    void WhenPostersChange(ARTrackablesChangedEventArgs<ARTrackedImage> changes)
     {
         if (!isScanning)
             return;
 
-        foreach (ARTrackedImage image in args.added)
+        foreach (ARTrackedImage poster in changes.added)
         {
-            Debug.Log($"[Shop] New image seen: '{image.referenceImage.name}', tracking state: {image.trackingState}");
-            UpdateImage(image);
+            Debug.Log($"[Shop] New image seen: '{poster.referenceImage.name}', tracking state: {poster.trackingState}");
+            WhenPosterUpdated(poster);
         }
 
-        foreach (ARTrackedImage image in args.updated)
-            UpdateImage(image);
+        foreach (ARTrackedImage poster in changes.updated)
+            WhenPosterUpdated(poster);
 
-        foreach (var removed in args.removed)
-        {
-            if (removed.Value != null && removed.Value == posterImage)
-                OnPosterLost();
-        }
+        foreach (var lostPoster in changes.removed)
+            WhenPosterRemoved(lostPoster.Key);
     }
 
-    void UpdateImage(ARTrackedImage image)
+    void WhenPosterUpdated(ARTrackedImage poster)
     {
-        if (image == null || !IsPoster(image))
+        if (poster == null || !IsOurPoster(poster))
             return;
 
-        if (image.trackingState == TrackingState.Tracking)
+        //Check whether it already spawn out a shop on a poster
+        shopsByPoster.TryGetValue(poster.trackableId, out ShopOnPoster s);
+        bool hasShop = s != null;
+        bool cameraCanSeePoster = poster.trackingState == TrackingState.Tracking;
+
+        if (cameraCanSeePoster && !hasShop)
         {
-            if (spawnedShop == null)
-                SpawnShopOn(image);
-            else if (!spawnedShop.activeSelf)
-                spawnedShop.SetActive(true);
+            SpawnShopOn(poster);
         }
-        else if (hideWhenPosterLost && spawnedShop != null && image == posterImage)
+        else if (cameraCanSeePoster && !s.shop.activeSelf)
         {
-            spawnedShop.SetActive(false);
+            s.shop.SetActive(true);
+        }
+        else if (!cameraCanSeePoster && hasShop && hideWhenPosterLost)
+        {
+            s.shop.SetActive(false);
         }
     }
 
-    bool IsPoster(ARTrackedImage image)
+    //If the poster is missing in sight, the shop will be gone
+    void WhenPosterRemoved(TrackableId posterId)
     {
-        return string.IsNullOrEmpty(posterImageName) || image.referenceImage.name == posterImageName;
+        if (!shopsByPoster.TryGetValue(posterId, out ShopOnPoster s))
+            return;
+
+        shopsByPoster.Remove(posterId);
+
+        if (chosenShop == s)
+            chosenShop = null;
+
+        if (!HasShop)
+            UpdateUI(shopIsPlaced: false);
     }
 
-    //If the poster is gone, the shop prefab will be gone
-    void OnPosterLost()
+    //Is this one of the posters we want a shop to spawn on
+    bool IsOurPoster(ARTrackedImage poster)
     {
+        if (string.IsNullOrEmpty(posterImageName))
+            return true;
 
-        spawnedShop = null;
-        posterImage = null;
-        SetPlaced(false);
+        return poster.referenceImage.name == posterImageName;
     }
 
-    // Placing the shop
-
-    void SpawnShopOn(ARTrackedImage image)
+    //Placing of a shop
+    void SpawnShopOn(ARTrackedImage poster)
     {
-        if (shopPrefab == null) return;
+        if (shopPrefab == null)
+            return;
 
-        Debug.Log($"[Shop] Poster '{image.referenceImage.name}' detected, spawning shop on it");
+        Debug.Log($"[Shop] Poster '{poster.referenceImage.name}' detected, spawning shop on it");
 
-        posterImage = image;
+        ShopOnPoster s = new ShopOnPoster();
+        s.poster = poster;
+        s.size = startScale;
+        s.turnAngle = 0f;
 
-        spawnedShop = Instantiate(shopPrefab, image.transform);
-        spawnedShop.transform.localPosition = Vector3.up * heightAbovePoster;
-        ApplyRotation();
-        ApplyScale();
-        SetPlaced(true);
+        //Make the shop a child of the poster, so it follows the poster.
+        //A poster's "up" points out of the picture
+        s.shop = Instantiate(shopPrefab, poster.transform);
+        s.shop.transform.localPosition = Vector3.up * heightAbovePoster;
+
+        shopsByPoster[poster.trackableId] = s;
+        chosenShop = s;
+
+        ApplyTurn(s);
+        ApplySize(s);
+        UpdateUI(shopIsPlaced: true);
     }
 
-    // Removes the shop and goes back to scanning
-    // If the poster is still in view it will be spawned again straight away
-    public void ResetShop()
-    {
-        if (spawnedShop != null)
-            Destroy(spawnedShop);
-
-        spawnedShop = null;
-        posterImage = null;
-        currentScale = startScale;
-        userYRotation = 0f;
-        SetPlaced(false);
-    }
-
-    void SetPlaced(bool placed, bool showScanningUI = true)
+    void UpdateUI(bool shopIsPlaced, bool showScanningUI = true)
     {
         if (scanningUI != null)
-            scanningUI.SetActive(!placed && showScanningUI);
+            scanningUI.SetActive(!shopIsPlaced && showScanningUI);
 
         foreach (GameObject obj in enableAfterPlacing)
         {
             if (obj != null)
-                obj.SetActive(placed);
+                obj.SetActive(shopIsPlaced);
         }
     }
 
-    // Resizing the shop
-
-    void SetScale(float scale)
+    //Resizing of the shop
+    void ChangeSize(ShopOnPoster s, float newSize)
     {
-        currentScale = Mathf.Clamp(scale, minScale, maxScale);
-        ApplyScale();
+        if (s == null)
+            return;
+
+        s.size = Mathf.Clamp(newSize, minScale, maxScale);
+        ApplySize(s);
     }
 
-    void ApplyScale()
+    void ApplySize(ShopOnPoster s)
     {
-        if (spawnedShop != null)
-            spawnedShop.transform.localScale = Vector3.one * currentScale;
+        s.shop.transform.localScale = Vector3.one * s.size;
     }
 
-    // Resizing and turning the shop
-
-    void HandleGestures()
+    //Turning of the shop
+    void TurnBy(ShopOnPoster s, float fingerMovedX)
     {
-        // Editor / XR Simulation testing: mouse wheel = resize, right-mouse drag = turn
-        if (Mouse.current != null)
-        {
-            float scroll = Mouse.current.scroll.ReadValue().y;
-            if (allowPinchToScale && Mathf.Abs(scroll) > 0.01f)
-                SetScale(currentScale * (1f + Mathf.Sign(scroll) * 0.05f));
+        if (s == null)
+            return;
 
-            if (allowSwipeToRotate && Mouse.current.rightButton.isPressed)
-                RotateBy(Mouse.current.delta.ReadValue().x);
-        }
+        float direction = invertRotation ? 1f : -1f;
+        s.turnAngle += fingerMovedX * rotateSpeed * direction;
+        ApplyTurn(s);
+    }
 
-        Touchscreen touchscreen = Touchscreen.current;
-        if (touchscreen == null)
+    //Sets the shop's rotation: facing the right way + the player's turn
+    void ApplyTurn(ShopOnPoster s)
+    {
+        if (s.shop == null)
+            return;
+
+        //The player's turn, as a rotation around the "up" axis
+        Quaternion playerTurn = Quaternion.Euler(0f, extraYRotation + s.turnAngle, 0f);
+
+        //Not keeping upright: just lie along the poster, tilt and all
+        if (!keepUpright || s.poster == null)
         {
-            pinching = false;
-            swiping = false;
+            s.shop.transform.localRotation = playerTurn;
             return;
         }
 
-        // Find the first two fingers on screen
-        int count = 0;
-        Vector2 a = default, b = default;
-        int idA = 0;
-        foreach (var touch in touchscreen.touches)
-        {
-            if (!touch.isInProgress) continue;
+        //Work out which way the shop should face
+        Vector3 facing = GetFacingFromPoster(s.poster.transform);
+        if (facing == Vector3.zero)
+            return;
 
-            if (count == 0) { a = touch.position.ReadValue(); idA = touch.touchId.ReadValue(); }
-            else if (count == 1) { b = touch.position.ReadValue(); }
-            count++;
+        //Stand straight up facing that way, then add the player's turn on top
+        s.shop.transform.rotation = Quaternion.LookRotation(facing, Vector3.up) * playerTurn;
+    }
+
+    //Which direction should a shop on this poster face? (flat, no tilt)
+    Vector3 GetFacingFromPoster(Transform poster)
+    {
+        bool posterIsLyingFlat = Mathf.Abs(Vector3.Dot(poster.up, Vector3.up)) > 0.7f;
+
+        //Poster on a table: face along the poster. Poster on a wall: face out of the wall.
+        Vector3 facing = posterIsLyingFlat ? poster.forward : poster.up;
+        facing.y = 0f;   // flatten it so the shop never tilts
+
+        if (facing.sqrMagnitude < 0.0001f)
+            return Vector3.zero;
+
+        return facing.normalized;
+    }
+
+    //Choosing which shop to turn/resize
+    ShopOnPoster ChooseShopAt(Vector2 screenPoint)
+    {
+        if (arCamera == null)
+            return chosenShop;
+
+        ShopOnPoster found = ShopRightUnder(screenPoint);
+        if (found == null)
+            found = ShopClosestTo(screenPoint);
+
+        if (found != null && found != chosenShop)
+        {
+            chosenShop = found;
+            Debug.Log($"[Shop] Now controlling the shop on poster '{found.poster.referenceImage.name}'");
         }
 
-        if (count == 1)
+        return chosenShop;
+    }
+
+    //The shop directly under this point on the screen
+    ShopOnPoster ShopRightUnder(Vector2 screenPoint)
+    {
+        Ray ray = arCamera.ScreenPointToRay(screenPoint);
+        if (!Physics.Raycast(ray, out RaycastHit hit, 50f, shopLayer))
+            return null;
+
+        return FindShopThatOwns(hit.collider.transform);
+    }
+
+    //The shop the camera can see that is closest to this point on the screen
+    ShopOnPoster ShopClosestTo(Vector2 screenPoint)
+    {
+        ShopOnPoster closest = null;
+        float closestDistance = float.MaxValue;
+
+        foreach (ShopOnPoster s in shopsByPoster.Values)
         {
-            pinching = false;
-            if (allowSwipeToRotate) HandleSwipe(a, idA);
+            if (s.shop == null || !s.shop.activeSelf)
+                continue;
+
+            //Where is this shop on the screen (in case 2 shops appear at the same time)
+            Vector3 shopOnScreen = arCamera.WorldToScreenPoint(s.shop.transform.position);
+            bool isBehindCamera = shopOnScreen.z < 0f;
+            if (isBehindCamera)
+                continue;
+
+            float distance = Vector2.Distance(screenPoint, shopOnScreen);
+            if (distance < closestDistance)
+            {
+                closestDistance = distance;
+                closest = s;
+            }
         }
-        else if (count == 2)
+        return closest;
+    }
+
+    //Which shop is this wall / floor / table belongs to (in case 2 shops appear at the same time)
+    ShopOnPoster FindShopThatOwns(Transform part)
+    {
+        foreach (ShopOnPoster s in shopsByPoster.Values)
         {
-            swiping = false; 
-            if (allowPinchToScale) HandlePinch(a, b, idA);
+            if (s.shop != null && part.IsChildOf(s.shop.transform))
+                return s;
+        }
+        return null;
+    }
+
+    //Switches to the next shop in the list (Tab key)
+    void ChooseNextShop()
+    {
+        List<ShopOnPoster> allShops = new List<ShopOnPoster>(shopsByPoster.Values);
+        if (allShops.Count == 0)
+            return;
+
+        int next = (allShops.IndexOf(chosenShop) + 1) % allShops.Count;
+        chosenShop = allShops[next];
+        Debug.Log($"[Shop] Now controlling shop {next + 1} of {allShops.Count} (poster '{chosenShop.poster.referenceImage.name}')");
+    }
+
+    //Keyboard (Editor testing)
+    void HandleKeyboard()
+    {
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+            return;
+
+        //Tab: switch to the next shop
+        if (keyboard.tabKey.wasPressedThisFrame)
+            ChooseNextShop();
+
+        bool turnLeft    = keyboard.leftBracketKey.isPressed;    // [
+        bool turnRight   = keyboard.rightBracketKey.isPressed;   // ]
+        bool makeSmaller = keyboard.minusKey.isPressed;          // -
+        bool makeBigger  = keyboard.equalsKey.isPressed;         // =
+
+        bool anyKeyHeld = turnLeft || turnRight || makeSmaller || makeBigger;
+        if (!anyKeyHeld)
+            return;
+
+        //Use the shop under the mouse (or the closest one to it)
+        Vector2 mousePosition = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        ShopOnPoster s = ChooseShopAt(mousePosition);
+        if (s == null)
+            return;
+
+        //Turn about 90 degrees per second
+        if (allowSwipeToRotate)
+        {
+            float turnAmount = 90f / rotateSpeed * Time.deltaTime;
+            if (turnLeft)  TurnBy(s, -turnAmount);
+            if (turnRight) TurnBy(s,  turnAmount);
+        }
+
+        //Grow / shrink about 50% per second
+        if (allowPinchToScale)
+        {
+            if (makeBigger)  ChangeSize(s, s.size * (1f + 0.5f * Time.deltaTime));
+            if (makeSmaller) ChangeSize(s, s.size * (1f - 0.5f * Time.deltaTime));
+        }
+    }
+
+    //Fingers (tablet): one finger = turn, two fingers = resize
+    void HandleFingers()
+    {
+        int fingerCount = GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id);
+
+        if (fingerCount == 1)
+        {
+            isResizing = false;
+            if (allowSwipeToRotate)
+                TurnWithOneFinger(finger1, finger1Id);
+        }
+        else if (fingerCount == 2)
+        {
+            isTurning = false;   //second finger landed: stop turning, start resizing
+            if (allowPinchToScale)
+                ResizeWithTwoFingers(finger1, finger2, finger1Id);
         }
         else
         {
-            pinching = false;
-            swiping = false;
+            isTurning = false;
+            isResizing = false;
         }
     }
 
-    void HandleSwipe(Vector2 position, int touchId)
+    //Slide one finger left/right to turn the shop
+    void TurnWithOneFinger(Vector2 finger, int fingerId)
     {
-        if (!swiping)
+        //First frame of the swipe: pick the shop and remember where the finger started
+        if (!isTurning)
         {
-            // Don't turn the shop when the finger is pressing a UI button
-            if (IsOverUI(touchId))
+            if (IsTouchingUI(fingerId))
                 return;
 
-            swiping = true;
-            lastSwipeX = position.x;
+            ChooseShopAt(finger);
+            isTurning = true;
+            lastFingerX = finger.x;
             return;
         }
 
-        RotateBy(position.x - lastSwipeX);
-        lastSwipeX = position.x;
+        //Every frame after: turn by how far the finger moved sideways
+        float fingerMovedX = finger.x - lastFingerX;
+        TurnBy(chosenShop, fingerMovedX);
+        lastFingerX = finger.x;
     }
 
-    void RotateBy(float pixelsX)
+    //Pinch two fingers to resize the shop
+    void ResizeWithTwoFingers(Vector2 finger1, Vector2 finger2, int finger1Id)
     {
-        float direction = invertRotation ? 1f : -1f;
-        userYRotation += pixelsX * rotateSpeed * direction;
-        ApplyRotation();
-    }
+        float fingerGap = Vector2.Distance(finger1, finger2);
 
-    void ApplyRotation()
-    {
-        if (spawnedShop == null)
-            return;
-
-        Quaternion turn = Quaternion.Euler(0f, extraYRotation + userYRotation, 0f);
-
-        if (!keepUpright || posterImage == null)
+        //First frame of the pinch: pick the shop between the fingers and remember the starting gap
+        if (!isResizing)
         {
-            // Lie exactly on the poster's surface
-            spawnedShop.transform.localRotation = turn;
-            return;
-        }
-
-        Transform poster = posterImage.transform;
-
-        // Poster lying flat: its forward (local Z) runs along the poster -> use that as the facing.
-        // Poster on a wall: its up (local Y) points out of the wall -> face out of the wall.
-        bool posterIsFlat = Mathf.Abs(Vector3.Dot(poster.up, Vector3.up)) > 0.7f;
-        Vector3 facing = posterIsFlat ? poster.forward : poster.up;
-        facing.y = 0f;   // ensure there is not tilting of the shop
-
-        if (facing.sqrMagnitude < 0.0001f)
-            return;
-
-        // World-upright rotation, then the user's swipe turn around world up
-        spawnedShop.transform.rotation = Quaternion.LookRotation(facing.normalized, Vector3.up) * turn;
-    }
-
-    void HandlePinch(Vector2 a, Vector2 b, int touchId)
-    {
-        float distance = Vector2.Distance(a, b);
-
-        if (!pinching)
-        {
-            if (IsOverUI(touchId))
+            if (IsTouchingUI(finger1Id))
                 return;
 
-            pinching = true;
-            pinchStartDistance = distance;
-            pinchStartScale = currentScale;
+            Vector2 middleOfFingers = (finger1 + finger2) * 0.5f;
+            if (ChooseShopAt(middleOfFingers) == null)
+                return;
+
+            isResizing = true;
+            startFingerGap = fingerGap;
+            startSize = chosenShop.size;
             return;
         }
 
-        if (pinchStartDistance > 1f)
-            SetScale(pinchStartScale * (distance / pinchStartDistance));
+        //Every frame after: fingers twice as far apart = shop twice as big
+        if (startFingerGap > 1f)
+            ChangeSize(chosenShop, startSize * (fingerGap / startFingerGap));
     }
 
-    bool IsOverUI(int touchId)
+    //Reads up to two fingers on the screen. Returns how many fingers are touching.
+    int GetFingers(out Vector2 finger1, out Vector2 finger2, out int finger1Id)
     {
-        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touchId);
+        finger1 = default;
+        finger2 = default;
+        finger1Id = 0;
+        int count = 0;
+
+        Touchscreen screen = Touchscreen.current;
+        if (screen == null)
+            return 0;
+
+        foreach (var touch in screen.touches)
+        {
+            if (!touch.isInProgress)
+                continue;
+
+            if (count == 0)
+            {
+                finger1 = touch.position.ReadValue();
+                finger1Id = touch.touchId.ReadValue();
+            }
+            else if (count == 1)
+            {
+                finger2 = touch.position.ReadValue();
+            }
+            count++;
+        }
+        return count;
+    }
+
+    //Checking whether the finger is pressing a UI button
+    bool IsTouchingUI(int fingerId)
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(fingerId);
     }
 }

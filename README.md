@@ -68,7 +68,25 @@ The existing features and structure of the pages for The Boutique Window include
 
 - For this scene, it would only appear either after login as an existing user or after signing up a new accouont in the game
 - For the gameplay scene, it includes:
-  - TBC
+  - A greeting prompt which informs the players what to do in the game
+  - A Create button (a button with a cube icon) where it allows the player to choose the items that they want to placed into the shop
+  - An Option button just in case the player want to visualize the surface or facing bugs during the game (Tested the game, it should be relatively stable)
+  - A delete button (a button with the bin icon)  where the player can remove the item in the shop after selecting the item they want to remove
+  - A camera button where it allows the player to take a screenshot of their decorated shop
+  - A shopping cart button where it will lead the player to see the "history" of their shop setup
+  - After taking the first 3 pictures using the camera in the game, a pop-up message will appear on the screen showing special promo codes. The players will be able to use for discounts from the retail stores of Swee Lee.
+  - A sign out button where it allows the user to log out from the game.
+
+5. Shopping Cart Page
+
+- For this page, it would only appear when the player clicked the shopping button
+- For this page, it includes:
+  - A greeting prompt which informs the players what to do in the game
+  - A Create button (a button with a cube icon) where it allows the player to choose the items that they want to placed into the shop
+  - An Option button just in case the player want to visualize the surface or facing bugs during the game (Tested the game, it should be relatively stable)
+  - A delete button (a button with the bin icon)  where the player can remove the item in the shop after selecting the item they want to remove
+  - A camera button where it allows the player to take a screenshot of their decorated shop
+  - A shopping cart button where it will lead the player to see the "history" of their shop setup
 
 <h1>Technologies Used</h1>
 The languages that is used for this AR game project will be C# while having the game operate in Unity.

@@ -75,18 +75,21 @@ The existing features and structure of the pages for The Boutique Window include
   - A camera button where it allows the player to take a screenshot of their decorated shop
   - A shopping cart button where it will lead the player to see the "history" of their shop setup
   - After taking the first 3 pictures using the camera in the game, a pop-up message will appear on the screen showing special promo codes. The players will be able to use for discounts from the retail stores of Swee Lee.
-  - A sign out button where it allows the user to log out from the game.
+  - A sign out button where it allows the user to log out from the game, which will lead them back to the main login page.
 
 5. Shopping Cart Page
 
 - For this page, it would only appear when the player clicked the shopping button
 - For this page, it includes:
-  - A greeting prompt which informs the players what to do in the game
-  - A Create button (a button with a cube icon) where it allows the player to choose the items that they want to placed into the shop
-  - An Option button just in case the player want to visualize the surface or facing bugs during the game (Tested the game, it should be relatively stable)
-  - A delete button (a button with the bin icon)  where the player can remove the item in the shop after selecting the item they want to remove
-  - A camera button where it allows the player to take a screenshot of their decorated shop
-  - A shopping cart button where it will lead the player to see the "history" of their shop setup
+  - A cart item rows which contains:
+    - A toggle button
+    - The image where the player took the picture of the shop
+    - The setup name
+    - The lists of items that are in the scene
+    - A delete button if the player wants to remove the row
+  - A checkout button where it allows the player to submit their preference shop design and bundlle to the shop
+  - A promo codes button where the player can check new redeem promo codes
+  - A return button where it leads the player back to the game scene
 
 <h1>Technologies Used</h1>
 The languages that is used for this AR game project will be C# while having the game operate in Unity.

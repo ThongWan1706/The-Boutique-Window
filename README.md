@@ -2,24 +2,35 @@
 The Boutique Window is an AR-based mobile application that seeks to bring together digital consumer engagement with in-store retail conversion for the heritage brands of Singapore. Developed by Thong Wan and Xavier and taking inspiration from the rich history of music at Swee Lee, the application seeks to redefine how heritage brands relate to the current generation of lifestyles.
 
 <h1>Website Links:</h1>
-1. Swee Lee Website: https://www.sweelee.com.sg/pages/about?srsltid=AYCX9vJvpRMwJMXe7Uggl7mE1S7AZ3rdQHYKxChESRWBmcx8gAQpQGsh
+1. Swee Lee Official Website: https://www.sweelee.com.sg/pages/about?srsltid=AYCX9vJvpRMwJMXe7Uggl7mE1S7AZ3rdQHYKxChESRWBmcx8gAQpQGsh
 
 2. Link of the Github Page: https://github.com/ThongWan1706/The-Boutique-Window
 
-3. Link of the website: TBC
+3. Link of the Github page for the website: https://github.com/ThongWan1706/The-Boutique-Window-Websiite
 
-4. Google Firebase link: TBC
+4. Google Firebase link: https://console.firebase.google.com/project/the-boutique-window/overview
 
 
 <h1>Design Process</h1>
 
 During the design phase, we thought of 3 core ideas that would bring our AR game to life:
 
-1. Interactive AR Storefront Customization: The players get to create and design their own store through the use of real brands' musical instruments and lifestyle objects.
 
-2. Photo Posting for Foot Traffic: The players take photos of their personalized storefronts and are rewarded with promo codes which help them bring the crowd to the physical stores.
+1. **Interactive AR Store Front Designing**: Players create an individual AR store front by designing it with the help of realistic models of musical and lifestyle goods of popular brands.
 
-3. Data-driven Bundle Intelligence: Brand Managers can learn about players' decoration preferences through the analysis of their decor style, object placement, and photo composition choices. Whereas in conventional retail the primary focus is on item listings, players' decisions offer valuable reference data when it comes to creating high-converting bundles for special occasions.
+2. **Posting Photos for Foot Traffic**: Players post photos of their designed AR stores to get exclusive promotional codes in order to merge the online experience with offline one by attracting people to their stores.
+
+3. **Data-Based Holiday Gift Bunches**: Traditional retail is all about item-by-item listing. With the help of player activity in pairing items and creating photo layouts, the brand manager obtains data to create holiday gift bunches that convert better than individual items.
+
+<h1>Target Audiences</h1>
+
+During the brainstorming phase, we thought of 3 target audiences that would potentially play our AR game:
+
+1. **Music schools and other Educational Facilities**: Educators searching for ways to buy instruments in bulk to be used by students or in need of backup equipment for classes and studios.
+
+2. **Bands and Musical Artists**: Professional musicians in search of upgrading, replacing, or adding to their studio and live performance musical instruments.
+
+3. **Individual Consumers**: Music enthusiasts and shoppers who wish to explore and buy musical instruments and accessories.
 
 <h1>Features</h1>
 
@@ -60,7 +71,7 @@ The existing features and structure of the pages for The Boutique Window include
   - TBC
 
 <h1>Technologies Used</h1>
-The languages that is used for this project will be HTML, CSS and C#.
+The languages that is used for this AR game project will be C# while having the game operate in Unity.
 The setting up of account and access for the web is Google Firebase which are used to store the upcoming order list and user accounts.
 
 <h1>Gameplay</h1>
@@ -68,41 +79,55 @@ The game lets player...
 
 <h1>Key Controls</h1>
 
-For desktop:
-
-[Disclaimer: due to the shop scale is 1, once the camera detected the poster, it will overlap with the simulation room in Unity Editor. To play around the shop, you can adjust the shop scale in the XR origin attached script]
-
+For desktop (In Unity Editor):
 - WASD key: Move around
 - Mouse: Look around the surrounding, clicking of items and able to intetact with the UI (e.g Cart button, create button, delete button etc)
-- Middle mouse button: To increase/decrease the size of the items in the shop
+- Left & Right Bracket key: To rotate the spawned shop prefab 
+- Plus (+) & Minus (-) key: To increase or decrease the size of the spawned shop prefab
+- Tab Key: To switch the shop focus. It controls automatically default to the shop closest to the camera. However if multiple shops are spawned in view, press Tab to toggle control between them and decorate each shop independently.
 
 For mobile device:
-- TBC
+- One-Finger Swipe: Drag across the screen to rotate the spawned AR shop.
+- Pinch / Stretch: Pinch two fingers together or pull them apart to resize the spawned shop and the items in the shop.
+- Single Tap: Tap screen buttons with one finger to select objects, navigating menus and interaction with UI buttons.
+- One-Finger Drag: Touch and drag to place an item across the screen to reposition it within the active shop.
 
-<h1>Game View</h1>
+<h1>Platforms/hardware required</h1>
 
-For desktop: Full HD (1920x1080) is recommended when playing
+<h3>For Unity Editor (to run testing in Unity)</h3>
 
-For mobile device: TBC
+- Unity Version: Unity 6 (Unity 6.3 LTS)
 
-<h1>Limitations & Bugs</h1>
-Throughout this project our team meet a few limitations and some bugs while developing the game.
+- Graphics API: DirectX 12 (<DX12>)
 
-<h2>Limitations</h2>
+- Build Target Platform: Android Module
 
-- After entering the game scene, we planned to remove the Greeting Prompt where the Unity gave the AR template in default. However after we hid the Greeting prompt, the Create button was either not functioning (if we were to make it visible in the UI for the start) or not even appearing on the UI.
+- Development Hardware: Windows OS Desktop / Laptop Computer
 
-- If the user were to place a painting for example on the wall, in default it should look straight on the wall, but it turns out to be a bit tilted. However it can be easily solved by dragging the item onto the floor then back to the wall, then the item will return to the original way of being placed onto the wall.
-- 
-- Firebase tbc
+- Game scene screen size: Recommend to run Aspect Ration Potrait [Width: 13 Height:20]
 
+<h3>Target Hardware & Mobile Runtime (Android)</h3>
 
-<h2>Bugs</h2>
+- Platform: Android
 
-- Due to the overlapping of colliders, sometimes when we want to shift one item away, there would be a % where it will interact with another item, and the item would glitch out the shop
+- Target Mobile Operating System: Android 7.0 (API Level 24) or higher (ARCore supported)
 
-- Firebase tbc
+- Tested Hardware Device: Samsung Galaxy Tab A8 10.5" Wi-Fi (SM-X200) 
+(Link for the device: http://googleusercontent.com/shopping_content/0_link)
 
+<h1>Game Cheats, Hacks & Answer Keys</h1>
+
+- There are no formal cheats or hacks since the game is self-paced with no win/loss conditions. 
+
+- **Fast Promo Code Claim:** However, if the player want to claim all **3 promotional codes** immediately, they can bypass the decoration phase entirely by taking 3 photos in a row using the in-game camera icon.
+
+<h1>Limitations</h1>
+
+Throughout this project our team meet a few limitations while developing the game. Luckily, no bugs are involved.
+
+- The game is not really flexible and responsive for all mobile screens as we mainly run the test with an Android Ipad [Unfortunately both of us are IOS users]. The UI buttons may not be in the same position if the game is going to run in the phone.
+- The game can only can run in Android devices. We did planned to deploy the game in IOS but it can be time consuming as it has to follow a lot of rules. Rules such as have to deploy the game in iMac while our desktop is running with Windows and have to passby IOS strong security systmes for the installation of the app can be very troublesome, hence we have no chance but to give up that plan and focus more on improvement of the game.
+- Sometimes the spawn object (the shop) would still be able to clip through the poster [depending on how advanced the device specs are for the Android side]
 
 <h1>External Assets</h1>
 
@@ -151,6 +176,8 @@ Throughout this project our team meet a few limitations and some bugs while deve
 - Avatar 2 (Woman Avatar): https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4wqkPxkdERpr77_j6TXQC759MS9d6iRHZMQKWrUrmd4IcJyhVK0oH1d0&s=10
 
 - Avatar 3 (Dog Avatar): https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSbd3_A7DR-RoHFWFXB2UImuNRzHf4CwIZFta15HN5O7Qqs9OU-zCavfHow&s=10
+
+- Swee Lee poster: https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2bVjrPVEy1-ZQewAyvgjrbQfaRs-ykQdDpeXrQL2DUJz6UXz6fSX-ZqE-&s=10
 
 
 <h3>VFXs</h3>

@@ -96,7 +96,31 @@ The languages that is used for this AR game project will be C# while having the 
 The setting up of account and access for the web is Google Firebase which are used to store the upcoming order list and user accounts.
 
 <h1>Gameplay</h1>
-The game lets player...
+
+The games allows players to design and curate their own 3D AR music store in real time. Here are the steps:
+
+1. The player will start up the app by seeing the login page.
+2. If the player were to be an existing player for the app or they created their account in our website, they can simple type in their email and password
+3. For this testing, the player can use this info (fictional) to login, which it will directly lead to the game scene [Email: justin@gmail.com, Password: 23456789]
+4. If the player were to be a new player, they can proceed to click onto the Sign Up text, which it will lead them to the Sign Up page.
+5. Once the player is in the Sign Up page, it will require them to enter their email and password. A pop up message will show out wherever an error occured such as "Please enter a proper email address", "Please enter at least 8 characters password" and more. The player can also click onto the Cancel button which it will return to the Login Page.
+6. After entering a new email and password, it will lead to the User Profile page, where it requires the user to enter their in game name, birthday and letting them choose an avatar. A pop up message will show out wherever an error occured such as "Invalid date format!" for birthday dates as our expected format of date is "dd-MM-yyyy"
+7. After everything is done, click onto the Submit button and it will lead to the game scene. The player can also click onto the Cancel button which it will lead to the Sign Up page.
+8. Once the player is in the game scene, a greeting prompt will come out which shows how the game work. The player can then click the continue button to close the prompt.
+9. After that, the player would have to scan a Swee Lee poster in order to let the shop appear (Poster picture: https://github.com/ThongWan1706/The-Boutique-Window/blob/main/Assets/SweeLeePoster.jpg)
+10. After scanning the poster, the shop prefab will appear above the poster, the player can zoom in and out the shop for resizing, or swipe left or right to turn the shop.
+11. To add in decorations and instruments, the player can click onto the button that has a cube in it, which will open up the list of items that they can placed inside the shop.
+12. In the menu, a filter button is also available for players to quickly find the instrument they want to place into the shop.
+13. After selecting an item, the player can simply tap the shop, and the item will spawn in the shop. Same with the rezing and rotating of the shop, the items can do the same as well with addition with their own VFXs and sounds. Repeat the same steps until the player is done decorating their own shop.
+14. When the player is done decorating the shop, they can click onto the camera button to take a snapshot of their shop. The player will be able to obtain 3 promo codes where they are able to use for discounts from the retail stores of Swee Lee after taking the first 3 pictures.
+15. If the player want to remove an item in the shop, they can simple click onto the item, and a delete button will appear at the bottom right corner.
+16. If the player wants to clear up the whole shop, they can go the options button which is located at the top right corner of the screen, a dropdown will come out, then click onto "Remove all objects".
+17. After taking as much photos as they want, the player can proceed to see their wishlist by clicking the Shopping Cart button.
+18. In the Cart page, it will showcase the cart item rows that shows the details of the screenshot and setup name, the player can also delete the row by clicking the delete button that is located at the right side of the row.
+19. The player can then select the wishlists that they would like to submit by clicking on the toggle button that is located at the left side of the row.
+20. After selecting the rows, the player can then proceed to checkout, and a thank you message will appear to thanks the player for submitting their wishlist for the business for references. It also shows the promo codes that they redeemed and words of encouragements for the customers to have a chance tp drop by to the physical shop.
+21. The player can coninue to decorate/redecorate their shop by clicking on the return button.
+22. If the player were to sign out from the game, they can simply click the Sign out button that is located closed to the option button, which will log them out and return page to the Login Page.
 
 <h1>Key Controls</h1>
 

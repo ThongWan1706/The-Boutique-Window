@@ -158,7 +158,7 @@ For mobile device:
 - Target Mobile Operating System: Android 7.0 (API Level 24) or higher (ARCore supported)
 
 - Tested Hardware Device: Samsung Galaxy Tab A8 10.5" Wi-Fi (SM-X200) 
-(Link for the device: http://googleusercontent.com/shopping_content/0_link)
+(Link for the device: https://www.samsung.com/uk/business/tablets/galaxy-tab-a/galaxy-tab-a8-wifi-sm-x200nzaeeua/)
 
 <h1>Game Cheats, Hacks & Answer Keys</h1>
 

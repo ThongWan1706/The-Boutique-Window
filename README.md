@@ -171,11 +171,15 @@ For mobile device:
 Throughout this project our team meet a few limitations & bugs while developing the game.
 
 <h2>Limitations</h2>
+
 - The game is not really flexible and responsive for all mobile screens as we mainly run the test with an Android Ipad [Unfortunately both of us are IOS users]. The UI buttons may not be in the same position if the game is going to run in the phone.
+
 - The game can only can run in Android devices. We did planned to deploy the game in IOS but it can be time consuming as it has to follow a lot of rules. Rules such as have to deploy the game in iMac while our desktop is running with Windows and have to passby IOS strong security systmes for the installation of the app can be very troublesome, hence we have no chance but to give up that plan and focus more on improvement of the game.
+  
 - The items prefabs we thought the interaction would be the same like the shop prefab, which can be resize and rotate by the player. However after testing, we realised the item prefabs only able to be resize. The item prefabs can't be rotated.
 
 <h2>Bugs</h2>
+
 - In the Unity Editor, the scene will spawn multiple shop prefabs in the scene wherever they scan more than one poster in sight. However while running the Android app, they only able to spawn one shop at a time.
 
 <h1>External Assets</h1>

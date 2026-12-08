@@ -1,7 +1,7 @@
-<h1>The Boutique Window</h1>
+# The Boutique Window
 The Boutique Window is an AR-based mobile application that seeks to bring together digital consumer engagement with in-store retail conversion for the heritage brands of Singapore. Developed by Thong Wan and Xavier and taking inspiration from the rich history of music at Swee Lee, the application seeks to redefine how heritage brands relate to the current generation of lifestyles.
 
-<h1>Website Links:</h1>
+# Website Links:
 1. Swee Lee Official Website: https://www.sweelee.com.sg/pages/about?srsltid=AYCX9vJvpRMwJMXe7Uggl7mE1S7AZ3rdQHYKxChESRWBmcx8gAQpQGsh
 
 2. Link of the Github Page: https://github.com/ThongWan1706/The-Boutique-Window
@@ -11,7 +11,7 @@ The Boutique Window is an AR-based mobile application that seeks to bring togeth
 4. Google Firebase link: https://console.firebase.google.com/project/the-boutique-window/overview
 
 
-<h1>Design Process</h1>
+# Design Process
 
 During the design phase, we thought of 3 core ideas that would bring our AR game to life:
 
@@ -22,7 +22,7 @@ During the design phase, we thought of 3 core ideas that would bring our AR game
 
 3. **Data-Based Holiday Gift Bunches**: Traditional retail is all about item-by-item listing. With the help of player activity in pairing items and creating photo layouts, the brand manager obtains data to create holiday gift bunches that convert better than individual items.
 
-<h1>Target Audiences</h1>
+# Target Audiences
 
 During the brainstorming phase, we thought of 3 target audiences that would potentially play our AR game:
 
@@ -32,12 +32,12 @@ During the brainstorming phase, we thought of 3 target audiences that would pote
 
 3. **Individual Consumers**: Music enthusiasts and shoppers who wish to explore and buy musical instruments and accessories.
 
-<h1>Features</h1>
+# Features
 
 The existing features and structure of the pages for The Boutique Window includes:
 
-<h2>Existing Features</h2>
-1. Login Page
+## Existing Features
+### 1. Login Page
 
 - Starting at the login page, it includes:
   - Email textfield which requires the user to enter their email
@@ -46,7 +46,7 @@ The existing features and structure of the pages for The Boutique Window include
   - A Sign Up button where it allows new users to create account within the AR game
   - A login button where it allows the user to play the game
 
-2. Sign Up Page
+### 2. Sign Up Page
 
 - For the Sign page, it includes:
   - Email textfield which requires the user to enter their email
@@ -54,7 +54,7 @@ The existing features and structure of the pages for The Boutique Window include
   - A Sign Up button where it allows new users to create account within the AR game
   - A cancel button where it returns the user back to the login page
 
-3. User Profile Page
+### 3. User Profile Page
 
 - For this page, it would only appear after the user is done entering their email and password in the Sign Up page
 - For the User Profile page, it includes:
@@ -64,7 +64,7 @@ The existing features and structure of the pages for The Boutique Window include
   - A cancel button where it returns the user back to the Sign Up page
   - A confirm button where it will finalise the process of creating a new account, which then will lead the user into the AR game
 
-4. Gameplay scene
+### 4. Gameplay scene
 
 - For this scene, it would only appear either after login as an existing user or after signing up a new accouont in the game
 - For the gameplay scene, it includes:
@@ -77,7 +77,7 @@ The existing features and structure of the pages for The Boutique Window include
   - After taking the first 3 pictures using the camera in the game, a pop-up message will appear on the screen showing special promo codes. The players will be able to use for discounts from the retail stores of Swee Lee.
   - A sign out button where it allows the user to log out from the game, which will lead them back to the main login page.
 
-5. Shopping Cart Page
+### 5. Shopping Cart Page
 
 - For this page, it would only appear when the player clicked the shopping button
 - For this page, it includes:
@@ -91,11 +91,11 @@ The existing features and structure of the pages for The Boutique Window include
   - A promo codes button where the player can check new redeem promo codes
   - A return button where it leads the player back to the game scene
 
-<h1>Technologies Used</h1>
+# Technologies Used
 The languages that is used for this AR game project will be C# while having the game operate in Unity.
 The setting up of account and access for the web is Google Firebase which are used to store the upcoming order list and user accounts.
 
-<h1>Gameplay</h1>
+# Gameplay
 
 The games allows players to design and curate their own 3D AR music store in real time. Here are the steps:
 
@@ -122,24 +122,24 @@ The games allows players to design and curate their own 3D AR music store in rea
 21. The player can coninue to decorate/redecorate their shop by clicking on the return button.
 22. If the player were to sign out from the game, they can simply click the Sign out button that is located closed to the option button, which will log them out and return page to the Login Page.
 
-<h1>Key Controls</h1>
+# Key Controls
 
-For desktop (In Unity Editor):
+### For desktop (In Unity Editor):
 - WASD key: Move around
 - Mouse: Look around the surrounding, clicking of items and able to intetact with the UI (e.g Cart button, create button, delete button etc)
 - Left & Right Bracket key: To rotate the spawned shop prefab 
 - Plus (+) & Minus (-) key: To increase or decrease the size of the spawned shop prefab
 - Tab Key: To switch the shop focus. It controls automatically default to the shop closest to the camera. However if multiple shops are spawned in view, press Tab to toggle control between them and decorate each shop independently.
 
-For mobile device:
+### For mobile device:
 - One-Finger Swipe: Drag across the screen to rotate the spawned AR shop.
 - Pinch / Stretch: Pinch two fingers together or pull them apart to resize the spawned shop and the items in the shop.
 - Single Tap: Tap screen buttons with one finger to select objects, navigating menus and interaction with UI buttons.
 - One-Finger Drag: Touch and drag to place an item across the screen to reposition it within the active shop.
 
-<h1>Platforms/hardware required</h1>
+# Platforms/hardware required
 
-<h3>For Unity Editor (to run testing in Unity)</h3>
+### For Unity Editor (to run testing in Unity)
 
 - Unity Version: Unity 6 (Unity 6.3 LTS)
 
@@ -160,17 +160,17 @@ For mobile device:
 - Tested Hardware Device: Samsung Galaxy Tab A8 10.5" Wi-Fi (SM-X200) 
 (Link for the device: https://www.samsung.com/uk/business/tablets/galaxy-tab-a/galaxy-tab-a8-wifi-sm-x200nzaeeua/)
 
-<h1>Game Cheats, Hacks & Answer Keys</h1>
+# Game Cheats, Hacks & Answer Keys
 
 - There are no formal cheats or hacks since the game is self-paced with no win/loss conditions. 
 
 - **Fast Promo Code Claim:** However, if the player want to claim all **3 promotional codes** immediately, they can bypass the decoration phase entirely by taking 3 photos in a row using the in-game camera icon.
 
-<h1>Limitations & Bugs</h1>
+# Limitations & Bugs
 
 Throughout this project our team meet a few limitations & bugs while developing the game.
 
-<h2>Limitations</h2>
+## Limitations
 
 - The game is not really flexible and responsive for all mobile screens as we mainly run the test with an Android Ipad [Unfortunately both of us are IOS users]. The UI buttons may not be in the same position if the game is going to run in the phone.
 
@@ -178,13 +178,13 @@ Throughout this project our team meet a few limitations & bugs while developing 
   
 - The items prefabs we thought the interaction would be the same like the shop prefab, which can be resize and rotate by the player. However after testing, we realised the item prefabs only able to be resize. The item prefabs can't be rotated.
 
-<h2>Bugs</h2>
+## Bugs
 
 - In the Unity Editor, the scene will spawn multiple shop prefabs in the scene wherever they scan more than one poster in sight. However while running the Android app, they only able to spawn one shop at a time.
 
-<h1>External Assets</h1>
+# External Assets
 
-<h3>3D models & Prefabs</h3>
+### 3D models & Prefabs
 
 - Low Poly Instrument Sets: https://assetstore.unity.com/packages/3d/props/low-poly-musical-instruments-196081
 
@@ -198,7 +198,7 @@ Throughout this project our team meet a few limitations & bugs while developing 
 
 - Papers: https://sketchfab.com/3d-models/papers-envelopes-303f54d7a6e84aad9af3f341c2fa4ad7
 
-<h3>Audios</h3>
+### Audios
 
 - Piano: https://pixabay.com/sound-effects/musical-piano-f-508249/ 
 
@@ -218,7 +218,7 @@ Throughout this project our team meet a few limitations & bugs while developing 
   
 - Electric Guitar:https://pixabay.com/sound-effects/musical-017628-strummed-electric-guitar-chords-55201/
 
-<h3>Images & Textures</h3>
+### Images & Textures
 
 - Wooden Floor Texture: https://www.shutterstock.com/image-vector/wood-planks-texture-background-parquet-flooring-435982342?dd_referrer=https%3A%2F%2Fgemini.google.com%2F
 
@@ -233,7 +233,7 @@ Throughout this project our team meet a few limitations & bugs while developing 
 - Swee Lee poster: https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2bVjrPVEy1-ZQewAyvgjrbQfaRs-ykQdDpeXrQL2DUJz6UXz6fSX-ZqE-&s=10
 
 
-<h3>VFXs</h3>
+### VFXs
 
 - Music Notes VFXs: https://assetstore.unity.com/packages/package/105933
   

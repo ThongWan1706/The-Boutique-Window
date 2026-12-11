@@ -178,9 +178,13 @@ Throughout this project our team meet a few limitations & bugs while developing 
   
 - The items prefabs we thought the interaction would be the same like the shop prefab, which can be resize and rotate by the player. However after testing, we realised the item prefabs only able to be resize. The item prefabs can't be rotated.
 
+- For the shopping cart item list, the text of the items (as the list get longer), the text may overlapped with the delete button.
+
 ## Bugs
 
 - In the Unity Editor, the scene will spawn multiple shop prefabs in the scene wherever they scan more than one poster in sight. However while running the Android app, they only able to spawn one shop at a time.
+
+- During the gameplay, when the player is done placing the items in the shop and proceed to take a picture of the shop, the prefab that the player last placed into the shop will somehow will be duplicated and spawned in the shop. It's a small issue but can be resolved easily by just clicking onto the extra prefab then click onto the delete button to remove it. 
 
 # External Assets
 
